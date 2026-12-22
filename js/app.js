@@ -13,8 +13,10 @@
     entradas: "Entradas",
     ceviches: "Ceviches",
     calientes: "Calientes",
+    camarones: "Camarones al gusto",
     aguachiles: "Aguachiles",
     tostadas: "Tostadas",
+    charolas: "Charolas",
     extras: "Extras",
     bebidas: "Bebidas"
   };
@@ -150,6 +152,45 @@
       if (!seccion) return;
 
       const productos = productosPorSeccion[id] || [];
+
+      if (id === "camarones" || id === "charolas") {
+        const selector = id === "camarones" ? ".camarones-grid" : ".charolas-modal-grid";
+        const contenedor = document.querySelector(selector);
+        if (!contenedor) return;
+        const fragmento = document.createDocumentFragment();
+        productos.forEach(function (producto) {
+          const tarjeta = document.createElement("article");
+          tarjeta.className = "charola-modal-card";
+          const foto = document.createElement("div");
+          foto.className = "charola-modal-foto";
+          if (producto.imagen_path) {
+            const imagen = document.createElement("img");
+            imagen.src = rutaImagen(producto.imagen_path);
+            imagen.alt = producto.nombre || "Platillo";
+            imagen.onerror = function () { imagen.remove(); };
+            foto.appendChild(imagen);
+          }
+          const cuerpo = document.createElement("div");
+          cuerpo.className = "charola-modal-card-contenido";
+          const titulo = document.createElement("h3");
+          titulo.textContent = producto.nombre || "Producto";
+          const descripcion = document.createElement("p");
+          descripcion.textContent = producto.descripcion || "";
+          const precio = document.createElement("div");
+          precio.className = "charola-modal-precio";
+          precio.textContent = "$" + Number(producto.precio || 0).toLocaleString("es-MX");
+          const boton = document.createElement("button");
+          boton.type = "button";
+          boton.className = "btn-ordenar-charola";
+          boton.textContent = "🛒 AGREGAR AL PEDIDO";
+          boton.addEventListener("click", function () { agregarAlPedido(producto); });
+          cuerpo.append(titulo, descripcion, precio, boton);
+          tarjeta.append(foto, cuerpo);
+          fragmento.appendChild(tarjeta);
+        });
+        contenedor.replaceChildren(fragmento);
+        return;
+      }
 
       if (id === "extras" || id === "bebidas") {
         const contenedor = seccion.querySelector(".bebidas-grid");
