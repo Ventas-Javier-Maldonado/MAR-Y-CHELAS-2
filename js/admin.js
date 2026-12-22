@@ -400,17 +400,22 @@ async function abrirAdministrador(session) {
 
   if (perfilError) throw perfilError;
 
-  if (!perfil) {
+  let autorizado = await verificarPermiso();
+
+  if (
+    autorizado !== true &&
+    (usuarioActual.email || "").toLowerCase() === "ventas.rodrigomaldonado@gmail.com"
+  ) {
     const { error: bootstrapError } = await clienteAdmin.functions.invoke("bd-bootstrap-admin", {
       body:{}
     });
 
     if (bootstrapError) {
       console.warn("No se aplicó bootstrap inicial:", bootstrapError);
+    } else {
+      autorizado = await verificarPermiso();
     }
   }
-
-  const autorizado = await verificarPermiso();
   if (!autorizado) {
     throw new Error("Tu cuenta todavía no tiene permiso para administrar el catálogo. El propietario o administrador debe asignarte el acceso.");
   }
