@@ -31,13 +31,18 @@ let fotoArchivo = null;
 const $ = id => document.getElementById(id);
 
 function mensaje(texto, tipo = "ok") {
-  const nodo = $("mensaje");
+  const panel = $("panelAdmin");
+  const nodo = panel && panel.style.display !== "none"
+    ? $("mensaje")
+    : ($("passwordPanel").style.display !== "none" ? $("mensajePassword") : $("mensajeLogin"));
   nodo.textContent = texto;
   nodo.className = "mensaje activo " + tipo;
 }
 
 function ocultarMensaje() {
-  $("mensaje").className = "mensaje";
+  ["mensaje","mensajeLogin","mensajePassword"].forEach(id => {
+    if ($(id)) $(id).className = "mensaje";
+  });
 }
 
 function escapar(texto) {
@@ -459,6 +464,52 @@ async function iniciarSesion(event) {
   }
 }
 
+async function guardarNuevaPassword(event) {
+  event.preventDefault();
+  const password = $("nuevaPassword").value;
+  const confirmacion = $("confirmarPassword").value;
+
+  if (password.length < 8) return mensaje("La contraseña debe tener al menos 8 caracteres.", "error");
+  if (password !== confirmacion) return mensaje("Las contraseñas no coinciden.", "error");
+
+  const boton = $("btnGuardarPassword");
+  boton.disabled = true;
+  try {
+    const { data, error } = await clienteAdmin.auth.updateUser({ password });
+    if (error) throw error;
+    $("passwordPanel").style.display = "none";
+    history.replaceState({}, document.title, location.pathname + location.search);
+    const { data: sesion } = await clienteAdmin.auth.getSession();
+    if (!sesion.session) throw new Error("La sesión expiró. Inicia sesión con tu nueva contraseña.");
+    await abrirAdministrador(sesion.session);
+    mensaje("Contraseña configurada correctamente.");
+  } catch (error) {
+    console.error(error);
+    mensaje(error.message || "No se pudo guardar la contraseña.", "error");
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+async function recuperarPassword() {
+  const email = $("loginEmail").value.trim();
+  if (!email) return mensaje("Escribe tu correo para enviarte el enlace de recuperación.", "error");
+
+  const boton = $("btnRecuperar");
+  boton.disabled = true;
+  try {
+    const redirectTo = location.origin + location.pathname;
+    const { error } = await clienteAdmin.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+    mensaje("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
+  } catch (error) {
+    console.error(error);
+    mensaje(error.message || "No se pudo solicitar la recuperación.", "error");
+  } finally {
+    boton.disabled = false;
+  }
+}
+
 async function cerrarSesion() {
   await clienteAdmin.auth.signOut();
   usuarioActual = null;
@@ -514,6 +565,8 @@ async function iniciar() {
   $("btnNuevo").addEventListener("click", nuevoPlatillo);
   $("btnRevisar").addEventListener("click", mostrarSeccionPreview);
   $("loginForm").addEventListener("submit", iniciarSesion);
+  $("passwordSetupForm").addEventListener("submit", guardarNuevaPassword);
+  $("btnRecuperar").addEventListener("click", recuperarPassword);
   $("invitarForm").addEventListener("submit", invitarPersonal);
   $("btnCerrarSesion").addEventListener("click", cerrarSesion);
 
@@ -531,6 +584,13 @@ async function iniciar() {
   if (error) console.error(error);
 
   if (data.session) {
+    const tipoEnlace = new URLSearchParams(location.hash.replace(/^#/, "")).get("type");
+    if (tipoEnlace === "invite" || tipoEnlace === "recovery") {
+      $("loginPanel").style.display = "none";
+      $("passwordPanel").style.display = "block";
+      return;
+    }
+
     try {
       await abrirAdministrador(data.session);
     } catch (errorSesion) {
