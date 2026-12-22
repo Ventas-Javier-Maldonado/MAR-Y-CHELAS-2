@@ -21,6 +21,7 @@ const nombresSecciones = {
 };
 
 let usuarioActual = null;
+let seccionActual = "entradas";
 let categoriasDB = [];
 let menuDB = {};
 let productoActual = null;
@@ -288,7 +289,11 @@ async function eliminarPlatillo() {
   try {
     const { error } = await clienteAdmin
       .from("bd_articulos")
-      .delete()
+      .update({
+        publicado:false,
+        disponible:false,
+        actualizado_por:usuarioActual.id
+      })
       .eq("id", productoActual.id);
 
     if (error) throw error;
@@ -296,7 +301,7 @@ async function eliminarPlatillo() {
     await cargarCatalogoDB();
     limpiarEditor();
     mostrarSeccion();
-    mensaje("Platillo eliminado del catálogo.");
+    mensaje("Platillo retirado del menú público. El registro se conserva para auditoría.");
   } catch (error) {
     console.error(error);
     mensaje("No se pudo eliminar: " + (error.message || "revisa los permisos."), "error");
