@@ -452,6 +452,31 @@ button:disabled{
     <div id="mensaje" class="mensaje"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;"><span id="estadoSesion" style="font-size:13px;color:var(--gris);"></span><button id="btnCerrarSesion" class="btn-gris" type="button">CERRAR SESIÓN</button></div>
 
+    <section id="usuariosPanel" style="display:none;border:1px solid rgba(6,69,47,.18);border-radius:16px;padding:18px;margin-bottom:24px;background:#fff;">
+      <h2 style="color:var(--verde);font-family:Georgia,serif;margin-bottom:8px;">Cuentas del personal</h2>
+      <p style="color:var(--gris);font-size:13px;line-height:1.5;margin-bottom:16px;">El propietario o administrador puede invitar personal y asignar un rol operativo. No se permite crear otro propietario desde esta pantalla.</p>
+      <form id="invitarForm">
+        <div class="grupo">
+          <label for="usuarioNombre">NOMBRE DEL PERSONAL</label>
+          <input id="usuarioNombre" type="text" minlength="2" maxlength="100" required placeholder="Nombre completo">
+        </div>
+        <div class="grupo">
+          <label for="usuarioEmail">CORREO ELECTRÓNICO</label>
+          <input id="usuarioEmail" type="email" required placeholder="correo@ejemplo.com">
+        </div>
+        <div class="grupo">
+          <label for="usuarioRol">ROL DE ACCESO</label>
+          <select id="usuarioRol" required>
+            <option value="operador">Operador</option>
+            <option value="gerente">Gerente</option>
+            <option value="consulta">Consulta</option>
+          </select>
+        </div>
+        <button id="btnInvitar" class="btn-principal" type="submit" style="width:100%;">ENVIAR INVITACIÓN</button>
+      </form>
+      <p id="resultadoInvitacion" style="font-size:13px;line-height:1.5;margin-top:12px;color:var(--gris);"></p>
+    </section>
+
     <div class="grupo">
       <label for="selectorSeccion">SELECCIONAR SECCIÓN</label>
 
