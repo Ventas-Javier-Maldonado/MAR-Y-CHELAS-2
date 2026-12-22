@@ -444,6 +444,23 @@ button:disabled{
         <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Contraseña">
       </div>
       <button id="btnLogin" class="btn-principal btn-completo" type="submit" style="width:100%;">INICIAR SESIÓN</button>
+      <button id="btnRecuperar" class="btn-gris btn-completo" type="button" style="width:100%;margin-top:10px;">RECUPERAR CONTRASEÑA</button>
+    </form>
+  </section>
+
+  <section id="passwordPanel" class="panel" style="max-width:520px;margin:0 auto 20px;display:none;">
+    <h2 style="color:var(--verde);font-family:Georgia,serif;margin-bottom:10px;">Configura tu contraseña</h2>
+    <p style="color:var(--gris);line-height:1.5;margin-bottom:20px;">Crea una contraseña personal para acceder al administrador.</p>
+    <form id="passwordSetupForm">
+      <div class="grupo">
+        <label for="nuevaPassword">NUEVA CONTRASEÑA</label>
+        <input id="nuevaPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo 8 caracteres">
+      </div>
+      <div class="grupo">
+        <label for="confirmarPassword">CONFIRMAR CONTRASEÑA</label>
+        <input id="confirmarPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Repite la contraseña">
+      </div>
+      <button id="btnGuardarPassword" class="btn-principal" type="submit" style="width:100%;">GUARDAR CONTRASEÑA</button>
     </form>
   </section>
 
