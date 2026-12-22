@@ -154,15 +154,15 @@
       const productos = productosPorSeccion[id] || [];
 
       if (id === "camarones" || id === "charolas") {
-        const selector = id === "camarones" ? ".camarones-grid" : ".charolas-modal-grid";
+        const selector = id === "camarones" ? "#modalCamarones .camarones-grid" : "#modalCharolas .charolas-modal-grid";
         const contenedor = document.querySelector(selector);
         if (!contenedor) return;
         const fragmento = document.createDocumentFragment();
         productos.forEach(function (producto) {
           const tarjeta = document.createElement("article");
-          tarjeta.className = "charola-modal-card";
+          tarjeta.className = id === "camarones" ? "camaron-card" : "charola-modal-card";
           const foto = document.createElement("div");
-          foto.className = "charola-modal-foto";
+          foto.className = id === "camarones" ? "producto-foto" : "charola-modal-foto";
           if (producto.imagen_path) {
             const imagen = document.createElement("img");
             imagen.src = rutaImagen(producto.imagen_path);
@@ -171,17 +171,17 @@
             foto.appendChild(imagen);
           }
           const cuerpo = document.createElement("div");
-          cuerpo.className = "charola-modal-card-contenido";
+          cuerpo.className = id === "camarones" ? "camaron-card-contenido" : "charola-modal-card-contenido";
           const titulo = document.createElement("h3");
           titulo.textContent = producto.nombre || "Producto";
           const descripcion = document.createElement("p");
           descripcion.textContent = producto.descripcion || "";
           const precio = document.createElement("div");
-          precio.className = "charola-modal-precio";
+          precio.className = id === "camarones" ? "camaron-card-precio" : "charola-modal-precio";
           precio.textContent = "$" + Number(producto.precio || 0).toLocaleString("es-MX");
           const boton = document.createElement("button");
           boton.type = "button";
-          boton.className = "btn-ordenar-charola";
+          boton.className = id === "camarones" ? "btn-ordenar-camaron" : "btn-ordenar-charola";
           boton.textContent = "🛒 AGREGAR AL PEDIDO";
           boton.addEventListener("click", function () { agregarAlPedido(producto); });
           cuerpo.append(titulo, descripcion, precio, boton);
