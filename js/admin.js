@@ -415,6 +415,10 @@ async function abrirAdministrador(session) {
     throw new Error("Tu cuenta todavía no tiene permiso para administrar el catálogo. El propietario o administrador debe asignarte el acceso.");
   }
 
+  const { data: puedeInvitar, error: errorInvitar } = await clienteAdmin.rpc("bd_tiene_permiso", { p_permiso:"usuarios.gestionar" });
+  if (errorInvitar) throw errorInvitar;
+  $("usuariosPanel").style.display = puedeInvitar === true ? "block" : "none";
+
   $("loginPanel").style.display = "none";
   $("panelAdmin").style.display = "block";
   $("estadoSesion").textContent = "Sesión: " + (usuarioActual.email || "");
@@ -459,6 +463,33 @@ async function cerrarSesion() {
   mensaje("Sesión cerrada.");
 }
 
+async function invitarPersonal(event) {
+  event.preventDefault();
+  const boton = $("btnInvitar");
+  const resultado = $("resultadoInvitacion");
+  boton.disabled = true;
+  resultado.textContent = "Enviando invitación...";
+
+  try {
+    const { data, error } = await clienteAdmin.functions.invoke("bd-invitar-usuario", {
+      body: {
+        nombre:$("usuarioNombre").value.trim(),
+        email:$("usuarioEmail").value.trim(),
+        rol:$("usuarioRol").value
+      }
+    });
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || "No se pudo enviar la invitación.");
+    resultado.textContent = "Invitación enviada a " + data.email + " con el rol " + data.rol + ".";
+    $("invitarForm").reset();
+  } catch (error) {
+    console.error(error);
+    resultado.textContent = error.message || "No se pudo enviar la invitación.";
+  } finally {
+    boton.disabled = false;
+  }
+}
+
 async function iniciar() {
   $("selectorSeccion").addEventListener("change", mostrarSeccion);
   $("descripcion").addEventListener("input", actualizarContador);
@@ -470,6 +501,7 @@ async function iniciar() {
   $("btnNuevo").addEventListener("click", nuevoPlatillo);
   $("btnRevisar").addEventListener("click", mostrarSeccionPreview);
   $("loginForm").addEventListener("submit", iniciarSesion);
+  $("invitarForm").addEventListener("submit", invitarPersonal);
   $("btnCerrarSesion").addEventListener("click", cerrarSesion);
 
   document.querySelectorAll("[data-cerrar]").forEach(boton => {
