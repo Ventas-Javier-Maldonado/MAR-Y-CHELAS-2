@@ -423,6 +423,7 @@ async function abrirAdministrador(session) {
   const { data: puedeInvitar, error: errorInvitar } = await clienteAdmin.rpc("bd_tiene_permiso", { p_permiso:"usuarios.gestionar" });
   if (errorInvitar) throw errorInvitar;
   $("usuariosPanel").style.display = puedeInvitar === true ? "block" : "none";
+  $("rolPropietario").hidden = (usuarioActual.email || "").toLowerCase() !== "ventas.rodrigomaldonado@gmail.com";
 
   $("loginPanel").style.display = "none";
   $("panelAdmin").style.display = "block";
