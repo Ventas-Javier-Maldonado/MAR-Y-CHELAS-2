@@ -59,8 +59,10 @@ function categoriaDeSeccion(seccion) {
     entradas:"Entradas",
     ceviches:"Ceviches",
     calientes:"Calientes",
+    camarones:"Camarones al gusto",
     aguachiles:"Aguachiles",
     tostadas:"Tostadas",
+    charolas:"Charolas",
     extras:"Extras",
     bebidas:"Bebidas"
   }[seccion] || "";
@@ -569,6 +571,17 @@ async function iniciar() {
   $("btnRecuperar").addEventListener("click", recuperarPassword);
   $("invitarForm").addEventListener("submit", invitarPersonal);
   $("btnCerrarSesion").addEventListener("click", cerrarSesion);
+
+  document.querySelectorAll("[data-password]").forEach(boton => {
+    boton.addEventListener("click", () => {
+      const campo = $(boton.dataset.password);
+      const mostrar = campo.type === "password";
+      campo.type = mostrar ? "text" : "password";
+      boton.textContent = mostrar ? "◉̸" : "◉";
+      boton.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+      boton.setAttribute("aria-pressed", String(mostrar));
+    });
+  });
 
   document.querySelectorAll("[data-cerrar]").forEach(boton => {
     boton.addEventListener("click", () => cerrarModal(boton.dataset.cerrar));
