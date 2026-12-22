@@ -69,7 +69,8 @@ jobs:
           test -s "$RES/mipmap-xxhdpi/ic_launcher.png" || test -s "$RES/mipmap-xxhdpi-v4/ic_launcher.png"
           test -s "$RES/mipmap-xxxhdpi/ic_launcher.png" || test -s "$RES/mipmap-xxxhdpi-v4/ic_launcher.png"
           test -s "$RES/mipmap-anydpi-v26/ic_launcher.xml"
-          test -s "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
+          test -s "$RES/mipmap-mdpi/ic_launcher_foreground.png"
+          test -s "$RES/mipmap-xxxhdpi/ic_launcher_foreground.png"
           find "$RES" -type f -name 'splash.png' | grep -q .
           echo 'Recursos oficiales del launcher y splash encontrados en Android.'
 
