@@ -733,6 +733,7 @@ style="position:fixed;right:18px;bottom:18px;z-index:9999;width:52px;height:52px
   <button class="categoria-btn activo" onclick="irA('entradas')">Entradas</button>
   <button class="categoria-btn" onclick="irA('ceviches')">Ceviches</button>
   <button class="categoria-btn" onclick="irA('calientes')">Calientes</button>
+  <button class="categoria-btn" onclick="irA('camarones')">Camarones al gusto</button>
   <button class="categoria-btn" onclick="irA('aguachiles')">Aguachiles</button>
   <button class="categoria-btn" onclick="irA('tostadas')">Tostadas</button>
   <button class="categoria-btn" onclick="irA('charolas')">Charolas</button>
@@ -822,6 +823,19 @@ style="position:fixed;right:18px;bottom:18px;z-index:9999;width:52px;height:52px
       </div>
     </article>
 
+  </div>
+</section>
+
+<section class="seccion-menu" id="camarones">
+  <h2 class="titulo-seccion">Camarones al gusto</h2>
+  <div class="charolas-portada">
+    <article class="charola-principal">
+      <div class="charola-principal-contenido">
+        <h3>Elige cómo preparar tus camarones</h3>
+        <p>Al ajo, al ajillo, a la diabla, empanizados o cucaracha. Todas las preparaciones disponibles en esta sección.</p>
+        <button class="btn-ver-charolas" type="button" onclick="abrirCamarones()">VER LAS 5 PREPARACIONES</button>
+      </div>
+    </article>
   </div>
 </section>
 
@@ -970,9 +984,7 @@ style="position:fixed;right:18px;bottom:18px;z-index:9999;width:52px;height:52px
       <button class="cerrar-camarones" onclick="cerrarCamarones()">×</button>
     </div>
     <div class="camarones-grid">
-      <p style="grid-column:1/-1;text-align:center;color:#59645e;padding:20px;">
-        Las preparaciones estarán disponibles cuando se agreguen sus nombres y detalles al menú.
-      </p>
+      <p style="grid-column:1/-1;text-align:center;color:#59645e;padding:20px;">Cargando preparaciones…</p>
     </div>
   </div>
 </div>
@@ -1184,6 +1196,24 @@ function cerrarCamarones(){
   document.getElementById("modalCamarones").classList.remove("activo");
   document.body.style.overflow = "";
 }
+
+function cerrarModalesMenu(){
+  ["modalCamarones","modalCharolas","modalCarrito"].forEach(id => {
+    const modal = document.getElementById(id);
+    if (modal) modal.classList.remove("activo");
+  });
+  document.body.style.overflow = "";
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") cerrarModalesMenu();
+});
+
+document.addEventListener("click", event => {
+  if (event.target.classList?.contains("modal-camarones")) cerrarCamarones();
+  if (event.target.classList?.contains("modal-charolas")) cerrarCharolas();
+  if (event.target.id === "modalCarrito") cerrarCarrito();
+});
 
 function ordenarCamaron(preparacion){
   agregar("Camarones al gusto",285,preparacion);
@@ -1493,15 +1523,13 @@ function enviarPedidoMenu(abrirWhatsAppDespues=false){
 /* NAVEGACIÓN */
 
 function irA(id){
-
+  cerrarModalesMenu();
   const elemento = document.getElementById(id);
-
-  if(elemento){
-    elemento.scrollIntoView({
-      behavior:"smooth",
-      block:"start"
-    });
-  }
+  if (!elemento) return;
+  elemento.scrollIntoView({ behavior:"smooth", block:"start" });
+  document.querySelectorAll(".categoria-btn").forEach(btn => {
+    btn.classList.toggle("activo", btn.getAttribute("onclick") === "irA('" + id + "')");
+  });
 }
 
 /* SERVICE WORKER — SE CONSERVA */
