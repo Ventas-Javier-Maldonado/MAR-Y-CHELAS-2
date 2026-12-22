@@ -6,10 +6,13 @@ on:
     paths:
       - 'index.html'
       - 'admin.html'
+      - 'inventario.html'
       - 'js/**'
       - 'data/**'
       - 'images/**'
+      - 'icons/**'
       - 'music/**'
+      - 'manifest.webmanifest'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/android-apk.yml'
@@ -40,15 +43,26 @@ jobs:
 
       - name: Preparar archivos web
         run: |
-          mkdir -p www
+          mkdir -p www assets
           cp index.html admin.html inventario.html manifest.webmanifest service-worker.js www/
           cp -R data js images music www/
+          cp -R icons www/
+          cp icons/icon-512.png assets/icon.png
+          cp icons/icon-512.png assets/splash.png
+
+      - name: Generar iconos nativos y pantalla de apertura oficiales
+        run: npx --yes @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#063d2b' --splashBackgroundColor '#063d2b'
 
       - name: Crear proyecto Android
         run: npx cap add android
 
       - name: Sincronizar aplicación
         run: npx cap sync android
+
+      - name: Verificar recursos nativos de marca
+        run: |
+          test -n "$(find android/app/src/main/res -type f -name '*ic_launcher*' -o -name '*splash*' | head -1)"
+          find android/app/src/main/res -type f | grep -E 'mipmap|drawable' | grep -E 'launcher|splash'
 
       - name: Compilar APK de prueba
         working-directory: android
@@ -57,7 +71,7 @@ jobs:
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: mar-y-chelas-android-debug
+          name: Mar-y-Chelas-APK-con-iconos-oficiales
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
