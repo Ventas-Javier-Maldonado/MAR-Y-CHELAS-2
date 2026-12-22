@@ -1,0 +1,8 @@
+{
+  "appId": "mx.marychelas.app",
+  "appName": "Mar y Chelas",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
