@@ -11,6 +11,7 @@ const ARCHIVOS = [
     "./index.html",
     "./admin.html",
     "./data/menu.json",
+    "./js/app.js",
     "./manifest.webmanifest"
 ];
 
