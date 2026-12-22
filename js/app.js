@@ -1,6 +1,7 @@
 /* =========================================================
    MAR Y CHELAS P.V. — CATÁLOGO PÚBLICO
    Supabase como fuente principal y JSON como respaldo.
+   Los módulos especiales se conservan en el HTML.
 ========================================================= */
 (function () {
   "use strict";
@@ -38,15 +39,10 @@
 
   function obtenerSeccion(categoria) {
     const nombre = normalizar(categoria);
-
-    if (nombre.includes("entrada")) return "entradas";
-    if (nombre.includes("ceviche")) return "ceviches";
+    for (const [id, etiqueta] of Object.entries(SECCIONES)) {
+      if (normalizar(etiqueta) === nombre) return id;
+    }
     if (nombre.includes("caliente")) return "calientes";
-    if (nombre.includes("aguachile")) return "aguachiles";
-    if (nombre.includes("tostada")) return "tostadas";
-    if (nombre.includes("extra")) return "extras";
-    if (nombre.includes("bebida")) return "bebidas";
-
     return "";
   }
 
@@ -56,6 +52,12 @@
     return ruta.startsWith("/") ? ruta : "./" + ruta.replace(/^\.\//, "");
   }
 
+  function agregarAlPedido(producto) {
+    if (typeof window.agregar === "function") {
+      window.agregar(producto.nombre, Number(producto.precio || 0));
+    }
+  }
+
   function crearTarjeta(producto) {
     const articulo = document.createElement("article");
     articulo.className = "producto";
@@ -63,9 +65,9 @@
     const foto = document.createElement("div");
     foto.className = "producto-foto";
 
-    if (producto.imagen_path || producto.foto) {
+    if (producto.imagen_path) {
       const imagen = document.createElement("img");
-      imagen.src = rutaImagen(producto.imagen_path || producto.foto);
+      imagen.src = rutaImagen(producto.imagen_path);
       imagen.alt = producto.nombre || "Platillo";
       imagen.loading = "lazy";
       imagen.onerror = function () {
@@ -97,26 +99,19 @@
       contenido.appendChild(descripcion);
     }
 
-    const precio = document.createElement("div");
-    precio.className = "precio";
-    precio.textContent = producto.precio === null || producto.precio === undefined
-      ? "Consultar precio"
-      : "$" + Number(producto.precio).toLocaleString("es-MX");
-    contenido.appendChild(precio);
+    if (producto.precio !== null && producto.precio !== undefined) {
+      const precio = document.createElement("div");
+      precio.className = "precio";
+      precio.textContent = "$" + Number(producto.precio).toLocaleString("es-MX");
+      contenido.appendChild(precio);
+    }
 
     const boton = document.createElement("button");
     boton.type = "button";
     boton.className = "btn-agregar";
-    boton.textContent = "AGREGAR AL PEDIDO";
+    boton.textContent = "🛒 Agregar al pedido";
     boton.addEventListener("click", function () {
-      if (typeof window.agregar === "function") {
-        window.agregar(
-          producto.nombre,
-          Number(producto.precio || 0),
-          "",
-          producto.id || null
-        );
-      }
+      agregarAlPedido(producto);
     });
     contenido.appendChild(boton);
 
@@ -124,18 +119,60 @@
     return articulo;
   }
 
+  function crearFilaSimple(producto) {
+    const fila = document.createElement("div");
+    fila.className = "bebida";
+
+    const nombre = document.createElement("span");
+    nombre.textContent = producto.nombre || "Producto";
+
+    const precio = document.createElement("strong");
+    precio.textContent = producto.precio === null || producto.precio === undefined
+      ? "Consultar"
+      : "$" + Number(producto.precio).toLocaleString("es-MX");
+
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "categoria-btn";
+    boton.textContent = "+";
+    boton.setAttribute("aria-label", "Agregar " + (producto.nombre || "producto"));
+    boton.addEventListener("click", function () {
+      agregarAlPedido(producto);
+    });
+
+    fila.append(nombre, precio, boton);
+    return fila;
+  }
+
   function mostrarCatalogo(productosPorSeccion) {
     Object.keys(SECCIONES).forEach(function (id) {
       const seccion = document.getElementById(id);
-      const contenedor = seccion?.querySelector(".productos");
-      if (!contenedor) return;
+      if (!seccion) return;
 
       const productos = productosPorSeccion[id] || [];
+
+      if (id === "extras" || id === "bebidas") {
+        const contenedor = seccion.querySelector(".bebidas-grid");
+        if (!contenedor) return;
+        const fragmento = document.createDocumentFragment();
+        productos.forEach(producto => fragmento.appendChild(crearFilaSimple(producto)));
+        contenedor.replaceChildren(fragmento);
+        return;
+      }
+
+      const contenedor = seccion.querySelector(".productos");
+      if (!contenedor) return;
+
       const fragmento = document.createDocumentFragment();
 
       productos.forEach(function (producto) {
         fragmento.appendChild(crearTarjeta(producto));
       });
+
+      if (id === "calientes") {
+        const especial = contenedor.querySelector(".producto:has(.btn-ver-camarones)");
+        if (especial) fragmento.appendChild(especial);
+      }
 
       contenedor.replaceChildren(fragmento);
     });
