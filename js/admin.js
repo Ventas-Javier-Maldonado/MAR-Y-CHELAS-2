@@ -490,7 +490,14 @@ async function invitarPersonal(event) {
     $("invitarForm").reset();
   } catch (error) {
     console.error(error);
-    resultado.textContent = error.message || "No se pudo enviar la invitación.";
+    let detalle = error.message || "No se pudo enviar la invitación.";
+    if (error.context && typeof error.context.json === "function") {
+      try {
+        const respuesta = await error.context.json();
+        detalle = respuesta.error || detalle;
+      } catch (_) {}
+    }
+    resultado.textContent = detalle;
   } finally {
     boton.disabled = false;
   }
