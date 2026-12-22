@@ -3,7 +3,7 @@
    Caché local del sitio y menú
 ========================================================= */
 
-const CACHE_PREFIX = "mar-y-chelas-";
+const CACHE_PREFIX = "mar-y-chelas-2-";
 const CACHE_NAME = CACHE_PREFIX + "v10";
 
 const ARCHIVOS = [
