@@ -48,7 +48,17 @@ jobs:
           cp -R data js images music www/
           cp -R icons www/
           cp icons/icon-512.png assets/icon.png
-          cp icons/icon-512.png assets/splash.png
+          python -m pip install --disable-pip-version-check Pillow
+          python - <<'PY'
+          from PIL import Image
+          source = Image.open("icons/icon-512.png").convert("RGBA")
+          canvas = Image.new("RGBA", (1024, 1024), "#063d2b")
+          source.thumbnail((640, 640), Image.Resampling.LANCZOS)
+          x = (1024 - source.width) // 2
+          y = (1024 - source.height) // 2
+          canvas.alpha_composite(source, (x, y))
+          canvas.convert("RGB").save("assets/splash.png", quality=95)
+          PY
 
       - name: Crear proyecto Android
         run: npx cap add android
