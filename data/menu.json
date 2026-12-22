@@ -208,5 +208,72 @@
       "descripcion": "",
       "foto": ""
     }
+  ],
+  "camarones": [
+    {
+      "id": "camaron-001",
+      "nombre": "Camarones al Ajo",
+      "descripcion": "Camarones preparados al ajo.",
+      "precio": 285,
+      "foto": "images/09-camarones-al-gusto.jpg"
+    },
+    {
+      "id": "camaron-002",
+      "nombre": "Camarones al Ajillo",
+      "descripcion": "Camarones preparados al ajillo.",
+      "precio": 285,
+      "foto": "images/09-camarones-al-gusto.jpg"
+    },
+    {
+      "id": "camaron-003",
+      "nombre": "Camarones a la Diabla",
+      "descripcion": "Camarones en salsa a la diabla.",
+      "precio": 285,
+      "foto": "images/09-camarones-al-gusto.jpg"
+    },
+    {
+      "id": "camaron-004",
+      "nombre": "Camarones Empanizados",
+      "descripcion": "Camarones empanizados.",
+      "precio": 285,
+      "foto": "images/09-camarones-al-gusto.jpg"
+    },
+    {
+      "id": "camaron-005",
+      "nombre": "Camarones Cucaracha",
+      "descripcion": "Camarones estilo cucaracha.",
+      "precio": 285,
+      "foto": "images/09-camarones-al-gusto.jpg"
+    }
+  ],
+  "charolas": [
+    {
+      "id": "charola-001",
+      "nombre": "Charola Mixta de Ceviches",
+      "descripcion": "Charola para compartir.",
+      "precio": 700,
+      "foto": "images/charola-ceviches.jpg"
+    },
+    {
+      "id": "charola-002",
+      "nombre": "Charola Mixta de Camarones",
+      "descripcion": "Charola para compartir.",
+      "precio": 700,
+      "foto": "images/charola-camarones.jpg"
+    },
+    {
+      "id": "charola-003",
+      "nombre": "Charola Mixta de Ensaladas",
+      "descripcion": "Charola para compartir.",
+      "precio": 800,
+      "foto": "images/charola-ensaladas.jpg"
+    },
+    {
+      "id": "charola-004",
+      "nombre": "Charola Mixta de Aguachiles",
+      "descripcion": "Charola para compartir.",
+      "precio": 700,
+      "foto": "images/charola-aguachiles.jpg"
+    }
   ]
 }
