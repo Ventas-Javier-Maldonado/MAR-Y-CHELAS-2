@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#06452f">
+<title>Administrador | Mar y Chelas P.V.</title>
+
+<style>
+:root{
+  --verde:#06452f;
+  --verde2:#0b6847;
+  --verde3:#123f30;
+  --crema:#f1e5ca;
+  --crema2:#fff7e6;
+  --amarillo:#d8c52b;
+  --negro:#101714;
+  --blanco:#ffffff;
+  --gris:#647067;
+  --rojo:#b42318;
+}
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:linear-gradient(rgba(6,69,47,.94),rgba(6,69,47,.97));
+  min-height:100vh;
+  color:var(--negro);
+}
+
+.contenedor{
+  width:min(1100px,94%);
+  margin:auto;
+  padding:25px 0 50px;
+}
+
+.encabezado{
+  background:linear-gradient(135deg,var(--verde),var(--verde3));
+  color:white;
+  border-radius:22px;
+  padding:25px;
+  margin-bottom:20px;
+  box-shadow:0 15px 40px rgba(0,0,0,.25);
+}
+
+.marca{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  width:100%;
+}
+
+.logo{
+  width:55px;
+  height:55px;
+  border-radius:50%;
+  background:var(--amarillo);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:27px;
+  flex-shrink:0;
+}
+
+.encabezado h1{
+  font-family:Georgia,serif;
+  font-size:30px;
+}
+
+.encabezado p{
+  margin-top:5px;
+  opacity:.85;
+}
+
+.panel{
+  background:var(--crema2);
+  border-radius:22px;
+  padding:25px;
+  box-shadow:0 15px 40px rgba(0,0,0,.20);
+}
+
+.grupo{
+  margin-bottom:22px;
+}
+
+.grupo label{
+  display:block;
+  font-weight:bold;
+  color:var(--verde);
+  margin-bottom:8px;
+}
+
+select,
+input,
+textarea{
+  width:100%;
+  border:1px solid rgba(6,69,47,.25);
+  border-radius:12px;
+  padding:13px 14px;
+  font-size:15px;
+  background:white;
+  outline:none;
+}
+
+select:focus,
+input:focus,
+textarea:focus{
+  border-color:var(--verde2);
+  box-shadow:0 0 0 3px rgba(11,104,71,.10);
+}
+
+textarea{
+  min-height:90px;
+  resize:vertical;
+}
+
+.contador{
+  display:block;
+  text-align:right;
+  margin-top:5px;
+  font-size:12px;
+  color:var(--gris);
+}
+
+.lista{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:15px;
+  margin-bottom:25px;
+}
+
+.item-lista{
+  border:1px solid rgba(6,69,47,.16);
+  border-radius:16px;
+  padding:15px;
+  background:white;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.item-lista:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(0,0,0,.10);
+}
+
+.item-lista.activo{
+  border:2px solid var(--verde);
+  background:#f3faf6;
+}
+
+.item-lista strong{
+  display:block;
+  color:var(--verde);
+  margin-bottom:5px;
+}
+
+.item-lista span{
+  font-weight:bold;
+}
+
+.foto-preview{
+  width:100%;
+  height:260px;
+  border-radius:18px;
+  overflow:hidden;
+  background:linear-gradient(135deg,var(--verde),var(--verde3));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:12px;
+  color:white;
+  text-align:center;
+}
+
+.foto-preview img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.preview-producto{
+  background:linear-gradient(rgba(255,250,237,.96),rgba(239,225,194,.96));
+  border:1px solid rgba(6,69,47,.22);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 12px 35px rgba(0,0,0,.18);
+}
+
+.preview-foto{
+  height:230px;
+  background:linear-gradient(135deg,rgba(6,69,47,.95),rgba(18,63,48,.90));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  color:white;
+}
+
+.preview-foto img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.preview-contenido{
+  padding:18px;
+}
+
+.preview-contenido h3{
+  font-family:Georgia,serif;
+  font-size:23px;
+  color:var(--verde);
+  line-height:1.1;
+  margin-bottom:8px;
+}
+
+.preview-descripcion{
+  color:#3d4b44;
+  font-size:14px;
+  line-height:1.5;
+  margin-bottom:10px;
+}
+
+.preview-precio{
+  color:#111;
+  font-size:25px;
+  font-weight:900;
+  margin-bottom:13px;
+}
+
+.preview-boton{
+  width:100%;
+  border:none;
+  border-radius:35px;
+  padding:13px;
+  background:var(--verde);
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+}
+
+.botones{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-top:20px;
+}
+
+button{
+  border:none;
+  border-radius:14px;
+  padding:14px 16px;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:hover{
+  transform:translateY(-1px);
+}
+
+button:disabled{
+  opacity:.6;
+  cursor:wait;
+}
+
+.btn-principal{
+  background:var(--verde);
+  color:white;
+}
+
+.btn-secundario{
+  background:var(--amarillo);
+  color:#111;
+}
+
+.btn-peligro{
+  background:var(--rojo);
+  color:white;
+}
+
+.btn-gris{
+  background:#dfe5e1;
+  color:#253029;
+}
+
+.btn-completo{
+  grid-column:1/-1;
+}
+
+.mensaje{
+  padding:14px;
+  border-radius:12px;
+  margin-bottom:18px;
+  font-weight:bold;
+  display:none;
+}
+
+.mensaje.activo{
+  display:block;
+}
+
+.mensaje.ok{
+  background:#dff5e8;
+  color:#145c35;
+}
+
+.mensaje.error{
+  background:#fde2e2;
+  color:#8c1d1d;
+}
+
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.70);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  z-index:1000;
+}
+
+.modal.activo{
+  display:flex;
+}
+
+.modal-contenido{
+  background:var(--crema2);
+  width:min(650px,100%);
+  max-height:90vh;
+  overflow:auto;
+  border-radius:22px;
+  padding:22px;
+}
+
+.modal-encabezado{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:18px;
+}
+
+.modal-encabezado h2{
+  color:var(--verde);
+  font-family:Georgia,serif;
+}
+
+.cerrar{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:#e7ece8;
+  color:#222;
+  padding:0;
+}
+
+.cargando{
+  text-align:center;
+  padding:35px 15px;
+  color:var(--verde);
+  font-weight:bold;
+  background:#fff;
+  border-radius:14px;
+}
+
+.estado-local{
+  margin-top:15px;
+  padding:12px 14px;
+  background:#e5f3e9;
+  color:#145c35;
+  border-radius:12px;
+  font-size:13px;
+  line-height:1.5;
+}
+
+@media(max-width:700px){
+  .contenedor{
+    width:94%;
+    padding-top:15px;
+  }
+
+  .encabezado h1{
+    font-size:24px;
+  }
+
+  .panel{
+    padding:18px;
+  }
+
+  .lista{
+    grid-template-columns:1fr;
+  }
+
+  .botones{
+    grid-template-columns:1fr;
+  }
+
+  .btn-completo{
+    grid-column:auto;
+  }
+
+  .marca{
+    align-items:flex-start;
+    flex-wrap:wrap;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+  <header class="encabezado">
+    <div class="marca">
+
+      <div class="logo">🦐</div>
+
+      <div>
+        <h1>Mar y Chelas P.V.</h1>
+        <p>Administrador de menú</p>
+      </div>
+
+    </div>
+  </header>
+
+  <main class="panel">
+
+    <div id="mensaje" class="mensaje"></div>
+
+    <div class="grupo">
+      <label for="selectorSeccion">SELECCIONAR SECCIÓN</label>
+
+      <select id="selectorSeccion">
+        <option value="entradas">Entradas</option>
+        <option value="ceviches">Ceviches</option>
+        <option value="calientes">Platillos calientes</option>
+        <option value="camarones">🍤 Camarones al gusto</option>
+        <option value="aguachiles">Aguachiles</option>
+        <option value="tostadas">Tostadas</option>
+        <option value="charolas">Charolas</option>
+        <option value="extras">Extras</option>
+        <option value="bebidas">Bebidas</option>
+      </select>
+    </div>
+
+    <div class="grupo">
+      <label>PLATILLOS DE LA SECCIÓN</label>
+
+      <div id="listaProductos" class="lista"></div>
+    </div>
+
+    <div id="editor" style="display:none;">
+
+      <div class="grupo">
+        <label for="nombre">NOMBRE DEL PLATILLO</label>
+        <input
+          type="text"
+          id="nombre"
+          maxlength="80"
+          placeholder="Nombre del platillo">
+      </div>
+
+      <div class="grupo">
+        <label for="precio">PRECIO</label>
+        <input
+          type="number"
+          id="precio"
+          min="0"
+          step="1"
+          placeholder="Precio">
+      </div>
+
+      <div class="grupo">
+        <label for="descripcion">DESCRIPCIÓN / PROMOCIÓN</label>
+
+        <textarea
+          id="descripcion"
+          placeholder="Describe el platillo o la promoción"></textarea>
+
+        <span id="contador" class="contador">0 caracteres</span>
+      </div>
+
+      <div class="grupo">
+        <label>FOTO DEL PLATILLO</label>
+
+        <div id="fotoPreview" class="foto-preview">
+          <span>Sin fotografía</span>
+        </div>
+
+        <input
+          type="file"
+          id="foto"
+          accept="image/*">
+      </div>
+
+      <div class="botones">
+
+        <button class="btn-principal" id="btnGuardar">
+          GUARDAR CAMBIOS
+        </button>
+
+        <button class="btn-secundario" id="btnPreview">
+          VISTA PREVIA
+        </button>
+
+        <button class="btn-peligro" id="btnEliminar">
+          ELIMINAR PLATILLO
+        </button>
+
+        <button class="btn-gris" id="btnCancelar">
+          CANCELAR
+        </button>
+
+      </div>
+
+    </div>
+
+    <div class="botones">
+      <button class="btn-secundario btn-completo" id="btnNuevo">
+        + AGREGAR NUEVO PLATILLO
+      </button>
+    </div>
+
+    <div class="botones">
+      <button class="btn-principal btn-completo" id="btnRevisar">
+        REVISAR SECCIÓN
+      </button>
+    </div>
+
+    <div class="estado-local">
+      Este administrador guarda los cambios en este navegador.
+      No utiliza cuentas de usuario ni conexiones externas.
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL PREVIEW -->
+
+<div id="modalPreview" class="modal">
+  <div class="modal-contenido">
+
+    <div class="modal-encabezado">
+      <h2>Vista previa</h2>
+
+      <button class="cerrar" data-cerrar="modalPreview">
+        ✕
+      </button>
+    </div>
+
+    <div id="previewContenido"></div>
+
+    <div class="botones">
+      <button class="btn-principal btn-completo" data-cerrar="modalPreview">
+        ACEPTAR Y CERRAR
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL SECCIÓN -->
+
+<div id="modalSeccion" class="modal">
+  <div class="modal-contenido">
+
+    <div class="modal-encabezado">
+      <h2 id="tituloSeccionPreview">Sección</h2>
+
+      <button class="cerrar" data-cerrar="modalSeccion">
+        ✕
+      </button>
+    </div>
+
+    <div id="contenidoSeccionPreview"></div>
+
+    <div class="botones">
+      <button class="btn-principal btn-completo" data-cerrar="modalSeccion">
+        ACEPTAR Y CERRAR
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   CONFIGURACIÓN LOCAL
+========================================================= */
+
+const CLAVE_MENU_LOCAL = "mar_y_chelas_menu_local_v1";
+
+const nombresSecciones = {
+  entradas:"Entradas",
+  ceviches:"Ceviches",
+  calientes:"Platillos calientes",
+  camarones:"Camarones al gusto",
+  aguachiles:"Aguachiles",
+  tostadas:"Tostadas",
+  charolas:"Charolas",
+  extras:"Extras",
+  bebidas:"Bebidas"
+};
+
+const seccionesIniciales = [
+  "entradas",
+  "ceviches",
+  "calientes",
+  "camarones",
+  "aguachiles",
+  "tostadas",
+  "charolas",
+  "extras",
+  "bebidas"
+];
+
+let menu = {};
+let seccionActual = "entradas";
+let productoActual = null;
+let productoNuevo = false;
+let fotoTemporal = "";
+let siguienteId = 1;
+
+/* =========================================================
+   INICIALIZAR MENÚ LOCAL
+========================================================= */
+
+function crearMenuVacio(){
+  const nuevoMenu = {};
+
+  seccionesIniciales.forEach(seccion => {
+    nuevoMenu[seccion] = [];
+  });
+
+  return nuevoMenu;
+}
+
+function cargarMenuLocal(){
+
+  menu = crearMenuVacio();
+
+  try{
+
+    const guardado = localStorage.getItem(CLAVE_MENU_LOCAL);
+
+    if(guardado){
+
+      const datos = JSON.parse(guardado);
+
+      seccionesIniciales.forEach(seccion => {
+        if(Array.isArray(datos[seccion])){
+          menu[seccion] = datos[seccion];
+        }
+      });
+
+    }
+
+    let mayorId = 0;
+
+    Object.values(menu).forEach(productos => {
+      productos.forEach(producto => {
+        const id = Number(producto.id) || 0;
+
+        if(id > mayorId){
+          mayorId = id;
+        }
+      });
+    });
+
+    siguienteId = mayorId + 1;
+
+  }catch(error){
+
+    console.error("No se pudo leer el menú local:",error);
+
+    menu = crearMenuVacio();
+
+    mostrarMensaje(
+      "No se pudieron recuperar los datos locales del menú.",
+      "error"
+    );
+
+  }
+
+  mostrarSeccion();
+}
+
+function guardarMenuLocal(){
+
+  try{
+
+    localStorage.setItem(
+      CLAVE_MENU_LOCAL,
+      JSON.stringify(menu)
+    );
+
+    return true;
+
+  }catch(error){
+
+    console.error("No se pudo guardar el menú local:",error);
+
+    mostrarMensaje(
+      "No se pudo guardar. El almacenamiento del navegador puede estar lleno, especialmente por las fotografías.",
+      "error"
+    );
+
+    return false;
+
+  }
+
+}
+
+/* =========================================================
+   MOSTRAR SECCIÓN
+========================================================= */
+
+function mostrarSeccion(){
+
+  seccionActual =
+    document.getElementById("selectorSeccion").value;
+
+  const lista =
+    document.getElementById("listaProductos");
+
+  limpiarSeleccion();
+
+  const productos =
+    menu[seccionActual] || [];
+
+  if(!productos.length){
+
+    lista.innerHTML = `
+      <div class="cargando">
+        No hay platillos registrados en esta sección.
+      </div>
+    `;
+
+    return;
+  }
+
+  lista.innerHTML = productos.map(producto => `
+    <div
+      class="item-lista ${productoActual && Number(productoActual.id) === Number(producto.id) ? "activo" : ""}"
+      data-id="${Number(producto.id)}">
+
+      <strong>${escapeHTML(producto.nombre)}</strong>
+
+      <span>
+        $${Number(producto.precio || 0).toLocaleString("es-MX")}
+      </span>
+
+    </div>
+  `).join("");
+
+  lista.querySelectorAll(".item-lista").forEach(elemento => {
+    elemento.addEventListener("click",() => {
+      editarPlatillo(Number(elemento.dataset.id));
+    });
+  });
+
+}
+
+/* =========================================================
+   EDITAR PLATILLO
+========================================================= */
+
+function editarPlatillo(id){
+
+  const productos =
+    menu[seccionActual] || [];
+
+  const producto =
+    productos.find(item => Number(item.id) === Number(id));
+
+  if(!producto){
+    return;
+  }
+
+  productoActual = producto;
+  productoNuevo = false;
+  fotoTemporal = producto.foto || "";
+
+  document.getElementById("nombre").value =
+    producto.nombre || "";
+
+  document.getElementById("precio").value =
+    producto.precio ?? "";
+
+  document.getElementById("descripcion").value =
+    producto.descripcion || "";
+
+  document.getElementById("foto").value = "";
+
+  mostrarFotoActual();
+  actualizarContador();
+
+  document.getElementById("editor").style.display = "block";
+
+  document.querySelectorAll(".item-lista").forEach(item => {
+    item.classList.remove("activo");
+  });
+
+  const seleccionado =
+    document.querySelector('.item-lista[data-id="' + id + '"]');
+
+  if(seleccionado){
+    seleccionado.classList.add("activo");
+  }
+
+  document.getElementById("editor").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+
+}
+
+/* =========================================================
+   NUEVO PLATILLO
+========================================================= */
+
+function nuevoPlatillo(){
+
+  productoActual = null;
+  productoNuevo = true;
+  fotoTemporal = "";
+
+  document.getElementById("nombre").value = "";
+  document.getElementById("precio").value = "";
+  document.getElementById("descripcion").value = "";
+  document.getElementById("foto").value = "";
+
+  mostrarFotoActual();
+  actualizarContador();
+
+  document.getElementById("editor").style.display = "block";
+
+  document.querySelectorAll(".item-lista").forEach(item => {
+    item.classList.remove("activo");
+  });
+
+  document.getElementById("nombre").focus();
+
+  document.getElementById("editor").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+
+}
+
+/* =========================================================
+   CARGAR FOTO
+========================================================= */
+
+function cargarFoto(event){
+
+  const archivo = event.target.files[0];
+
+  if(!archivo){
+    return;
+  }
+
+  if(!archivo.type.startsWith("image/")){
+    mostrarMensaje("Selecciona un archivo de imagen válido.","error");
+    event.target.value = "";
+    return;
+  }
+
+  const limite = 3 * 1024 * 1024;
+
+  if(archivo.size > limite){
+    mostrarMensaje(
+      "La fotografía supera 3 MB. Selecciona una imagen más ligera.",
+      "error"
+    );
+
+    event.target.value = "";
+    return;
+  }
+
+  const lector = new FileReader();
+
+  lector.onload = function(e){
+    fotoTemporal = e.target.result;
+    mostrarFotoActual();
+  };
+
+  lector.onerror = function(){
+    mostrarMensaje("No se pudo leer la fotografía.","error");
+  };
+
+  lector.readAsDataURL(archivo);
+
+}
+
+/* =========================================================
+   MOSTRAR FOTO
+========================================================= */
+
+function mostrarFotoActual(){
+
+  const contenedor =
+    document.getElementById("fotoPreview");
+
+  if(fotoTemporal){
+
+    contenedor.innerHTML = `
+      <img src="${fotoTemporal}" alt="Vista previa">
+    `;
+
+  }else{
+
+    contenedor.innerHTML = `
+      <span>Sin fotografía</span>
+    `;
+
+  }
+
+}
+
+/* =========================================================
+   CONTADOR
+========================================================= */
+
+function actualizarContador(){
+
+  const texto =
+    document.getElementById("descripcion").value || "";
+
+  document.getElementById("contador").textContent =
+    texto.length + " caracteres";
+
+}
+
+/* =========================================================
+   GUARDAR CAMBIOS
+========================================================= */
+
+function guardarCambios(){
+
+  const nombre =
+    document.getElementById("nombre").value.trim();
+
+  const precioTexto =
+    document.getElementById("precio").value;
+
+  const precio =
+    Number(precioTexto);
+
+  const descripcion =
+    document.getElementById("descripcion").value.trim();
+
+  if(!nombre){
+
+    mostrarMensaje("Escribe el nombre del platillo.","error");
+    return;
+
+  }
+
+  if(
+    precioTexto === "" ||
+    !Number.isFinite(precio) ||
+    precio < 0
+  ){
+
+    mostrarMensaje("Escribe un precio válido.","error");
+    return;
+
+  }
+
+  if(productoNuevo){
+
+    const nuevoProducto = {
+      id:siguienteId++,
+      nombre:nombre,
+      precio:precio,
+      descripcion:descripcion,
+      foto:fotoTemporal || "",
+      activo:true
+    };
+
+    menu[seccionActual].push(nuevoProducto);
+
+    if(!guardarMenuLocal()){
+      menu[seccionActual].pop();
+      siguienteId--;
+      return;
+    }
+
+    productoActual = nuevoProducto;
+    productoNuevo = false;
+
+    mostrarSeccion();
+    editarPlatillo(nuevoProducto.id);
+
+    mostrarMensaje(
+      "Platillo agregado y guardado en este dispositivo.",
+      "ok"
+    );
+
+    return;
+
+  }
+
+  if(!productoActual){
+
+    mostrarMensaje("Primero selecciona un platillo.","error");
+    return;
+
+  }
+
+  const productos =
+    menu[seccionActual] || [];
+
+  const posicion =
+    productos.findIndex(item =>
+      Number(item.id) === Number(productoActual.id)
+    );
+
+  if(posicion === -1){
+
+    mostrarMensaje("No se encontró el platillo seleccionado.","error");
+    return;
+
+  }
+
+  const productoAnterior = {
+    ...productos[posicion]
+  };
+
+  productos[posicion] = {
+    ...productos[posicion],
+    nombre:nombre,
+    precio:precio,
+    descripcion:descripcion,
+    foto:fotoTemporal || ""
+  };
+
+  if(!guardarMenuLocal()){
+
+    productos[posicion] = productoAnterior;
+    return;
+
+  }
+
+  productoActual = productos[posicion];
+
+  mostrarSeccion();
+  editarPlatillo(productoActual.id);
+
+  mostrarMensaje(
+    "Cambios guardados en este dispositivo.",
+    "ok"
+  );
+
+}
+
+/* =========================================================
+   VISTA PREVIA
+========================================================= */
+
+function mostrarPreview(){
+
+  const nombre =
+    document.getElementById("nombre").value.trim();
+
+  const precio =
+    document.getElementById("precio").value;
+
+  const descripcion =
+    document.getElementById("descripcion").value.trim();
+
+  if(!nombre){
+
+    mostrarMensaje(
+      "Primero escribe el nombre del platillo.",
+      "error"
+    );
+
+    return;
+
+  }
+
+  const imagen = fotoTemporal
+    ? `<img src="${fotoTemporal}" alt="${escapeHTML(nombre)}">`
+    : `<span>Sin fotografía</span>`;
+
+  document.getElementById("previewContenido").innerHTML = `
+
+    <div class="preview-producto">
+
+      <div class="preview-foto">
+        ${imagen}
+      </div>
+
+      <div class="preview-contenido">
+
+        <h3>${escapeHTML(nombre)}</h3>
+
+        <div class="preview-descripcion">
+          ${escapeHTML(descripcion || "Sin descripción")}
+        </div>
+
+        <div class="preview-precio">
+          $${Number(precio || 0).toLocaleString("es-MX")}
+        </div>
+
+        <button class="preview-boton" type="button">
+          AGREGAR AL PEDIDO
+        </button>
+
+      </div>
+
+    </div>
+
+  `;
+
+  abrirModal("modalPreview");
+
+}
+
+/* =========================================================
+   REVISAR SECCIÓN
+========================================================= */
+
+function mostrarSeccionPreview(){
+
+  const productos =
+    menu[seccionActual] || [];
+
+  const titulo =
+    nombresSecciones[seccionActual] || seccionActual;
+
+  document.getElementById("tituloSeccionPreview").textContent =
+    titulo;
+
+  if(!productos.length){
+
+    document.getElementById("contenidoSeccionPreview").innerHTML = `
+      <div class="cargando">
+        No hay productos en esta sección.
+      </div>
+    `;
+
+  }else{
+
+    document.getElementById("contenidoSeccionPreview").innerHTML = `
+
+      <div style="
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+        gap:16px;
+      ">
+
+        ${productos.map(producto => {
+
+          const imagen = producto.foto
+            ? `<img src="${producto.foto}" alt="${escapeHTML(producto.nombre)}">`
+            : `<span>Sin fotografía</span>`;
+
+          return `
+
+            <div class="preview-producto">
+
+              <div class="preview-foto">
+                ${imagen}
+              </div>
+
+              <div class="preview-contenido">
+
+                <h3>${escapeHTML(producto.nombre)}</h3>
+
+                ${
+                  producto.descripcion
+                    ? `<div class="preview-descripcion">${escapeHTML(producto.descripcion)}</div>`
+                    : ""
+                }
+
+                <div class="preview-precio">
+                  $${Number(producto.precio || 0).toLocaleString("es-MX")}
+                </div>
+
+                <button class="preview-boton" type="button">
+                  AGREGAR AL PEDIDO
+                </button>
+
+              </div>
+
+            </div>
+
+          `;
+
+        }).join("")}
+
+      </div>
+
+    `;
+
+  }
+
+  abrirModal("modalSeccion");
+
+}
+
+/* =========================================================
+   ELIMINAR
+========================================================= */
+
+function eliminarPlatillo(){
+
+  if(!productoActual || productoNuevo){
+
+    mostrarMensaje(
+      "Primero selecciona un platillo existente.",
+      "error"
+    );
+
+    return;
+
+  }
+
+  const confirmar = confirm(
+    "¿Seguro que deseas eliminar este platillo del menú guardado en este dispositivo?"
+  );
+
+  if(!confirmar){
+    return;
+  }
+
+  const productos =
+    menu[seccionActual] || [];
+
+  const posicion =
+    productos.findIndex(item =>
+      Number(item.id) === Number(productoActual.id)
+    );
+
+  if(posicion === -1){
+    mostrarMensaje("No se encontró el platillo.","error");
+    return;
+  }
+
+  const eliminado = productos.splice(posicion,1)[0];
+
+  if(!guardarMenuLocal()){
+
+    productos.splice(posicion,0,eliminado);
+    return;
+
+  }
+
+  productoActual = null;
+  productoNuevo = false;
+  fotoTemporal = "";
+
+  document.getElementById("editor").style.display = "none";
+
+  mostrarSeccion();
+
+  mostrarMensaje(
+    "Platillo eliminado del menú local.",
+    "ok"
+  );
+
+}
+
+/* =========================================================
+   CANCELAR
+========================================================= */
+
+function cancelarEdicion(){
+
+  productoActual = null;
+  productoNuevo = false;
+  fotoTemporal = "";
+
+  document.getElementById("editor").style.display = "none";
+  document.getElementById("foto").value = "";
+
+  document.querySelectorAll(".item-lista").forEach(item => {
+    item.classList.remove("activo");
+  });
+
+}
+
+/* =========================================================
+   LIMPIAR SELECCIÓN
+========================================================= */
+
+function limpiarSeleccion(){
+
+  productoActual = null;
+  productoNuevo = false;
+  fotoTemporal = "";
+
+  const editor =
+    document.getElementById("editor");
+
+  if(editor){
+    editor.style.display = "none";
+  }
+
+  const foto =
+    document.getElementById("foto");
+
+  if(foto){
+    foto.value = "";
+  }
+
+}
+
+/* =========================================================
+   SEGURIDAD DE TEXTO HTML
+========================================================= */
+
+function escapeHTML(texto){
+
+  return String(texto ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#039;");
+
+}
+
+/* =========================================================
+   MENSAJES
+========================================================= */
+
+let temporizadorMensaje = null;
+
+function mostrarMensaje(texto,tipo){
+
+  const mensaje =
+    document.getElementById("mensaje");
+
+  if(!mensaje){
+    return;
+  }
+
+  mensaje.textContent = texto;
+  mensaje.className = "mensaje activo " + tipo;
+
+  if(temporizadorMensaje){
+    clearTimeout(temporizadorMensaje);
+  }
+
+  temporizadorMensaje = setTimeout(() => {
+    mensaje.classList.remove("activo");
+  },5000);
+
+}
+
+/* =========================================================
+   MODALES
+========================================================= */
+
+function abrirModal(id){
+
+  const modal =
+    document.getElementById(id);
+
+  if(modal){
+    modal.classList.add("activo");
+  }
+
+}
+
+function cerrarModal(id){
+
+  const modal =
+    document.getElementById(id);
+
+  if(modal){
+    modal.classList.remove("activo");
+  }
+
+}
+
+/* =========================================================
+   EVENTOS
+========================================================= */
+
+document.getElementById("selectorSeccion").addEventListener(
+  "change",
+  mostrarSeccion
+);
+
+document.getElementById("descripcion").addEventListener(
+  "input",
+  actualizarContador
+);
+
+document.getElementById("foto").addEventListener(
+  "change",
+  cargarFoto
+);
+
+document.getElementById("btnGuardar").addEventListener(
+  "click",
+  guardarCambios
+);
+
+document.getElementById("btnPreview").addEventListener(
+  "click",
+  mostrarPreview
+);
+
+document.getElementById("btnEliminar").addEventListener(
+  "click",
+  eliminarPlatillo
+);
+
+document.getElementById("btnCancelar").addEventListener(
+  "click",
+  cancelarEdicion
+);
+
+document.getElementById("btnNuevo").addEventListener(
+  "click",
+  nuevoPlatillo
+);
+
+document.getElementById("btnRevisar").addEventListener(
+  "click",
+  mostrarSeccionPreview
+);
+
+document.querySelectorAll("[data-cerrar]").forEach(boton => {
+
+  boton.addEventListener("click",() => {
+    cerrarModal(boton.dataset.cerrar);
+  });
+
+});
+
+document.querySelectorAll(".modal").forEach(modal => {
+
+  modal.addEventListener("click",event => {
+
+    if(event.target === modal){
+      modal.classList.remove("activo");
+    }
+
+  });
+
+});
+
+/* =========================================================
+   INICIAR ADMINISTRADOR LOCAL
+========================================================= */
+
+cargarMenuLocal();
+
+</script>
+
+</body>
+</html>
