@@ -1,19 +1,16 @@
-
 /* =========================================================
    MAR Y CHELAS P.V. — SERVICE WORKER INDEPENDIENTE
-   SIN SUPABASE
-   SIN AUTENTICACIÓN
-   SIN CONEXIONES EXTERNAS
+   Caché local del sitio y menú
 ========================================================= */
 
 const CACHE_PREFIX = "mar-y-chelas-";
-const CACHE_NAME = CACHE_PREFIX + "v5";
+const CACHE_NAME = CACHE_PREFIX + "v6";
 
 const ARCHIVOS = [
     "./",
     "./index.html",
     "./admin.html",
-    "./menu.json",
+    "./data/menu.json",
     "./manifest.webmanifest"
 ];
 
