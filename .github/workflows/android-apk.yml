@@ -50,19 +50,28 @@ jobs:
           cp icons/icon-512.png assets/icon.png
           cp icons/icon-512.png assets/splash.png
 
-      - name: Generar iconos nativos y pantalla de apertura oficiales
-        run: npx --yes @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#063d2b' --splashBackgroundColor '#063d2b'
-
       - name: Crear proyecto Android
         run: npx cap add android
 
-      - name: Sincronizar aplicación
+      - name: Generar iconos oficiales DESPUÉS de crear Android
+        run: npx --yes @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#063d2b' --splashBackgroundColor '#063d2b'
+
+      - name: Sincronizar aplicación sin reemplazar la marca
         run: npx cap sync android
 
-      - name: Verificar recursos nativos de marca
+      - name: Verificar iconos oficiales del launcher y splash
         run: |
-          test -n "$(find android/app/src/main/res -type f -name '*ic_launcher*' -o -name '*splash*' | head -1)"
-          find android/app/src/main/res -type f | grep -E 'mipmap|drawable' | grep -E 'launcher|splash'
+          set -e
+          RES="android/app/src/main/res"
+          test -s "$RES/mipmap-mdpi/ic_launcher.png" || test -s "$RES/mipmap-mdpi-v4/ic_launcher.png"
+          test -s "$RES/mipmap-hdpi/ic_launcher.png" || test -s "$RES/mipmap-hdpi-v4/ic_launcher.png"
+          test -s "$RES/mipmap-xhdpi/ic_launcher.png" || test -s "$RES/mipmap-xhdpi-v4/ic_launcher.png"
+          test -s "$RES/mipmap-xxhdpi/ic_launcher.png" || test -s "$RES/mipmap-xxhdpi-v4/ic_launcher.png"
+          test -s "$RES/mipmap-xxxhdpi/ic_launcher.png" || test -s "$RES/mipmap-xxxhdpi-v4/ic_launcher.png"
+          test -s "$RES/mipmap-anydpi-v26/ic_launcher.xml"
+          test -s "$RES/drawable-anydpi-v24/ic_launcher_foreground.xml"
+          find "$RES" -type f -name 'splash.png' | grep -q .
+          echo 'Recursos oficiales del launcher y splash encontrados en Android.'
 
       - name: Compilar APK de prueba
         working-directory: android
