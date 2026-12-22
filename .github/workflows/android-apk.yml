@@ -79,7 +79,7 @@ jobs:
         run: ./gradlew assembleDebug
 
       - name: Nombrar instalador con la marca
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/Mar-y-Chelas.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/Mar-y-Chelas-2.apk
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
