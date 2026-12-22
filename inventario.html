@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06452f">
+<title>Inventario | Mar y Chelas</title>
+<style>
+:root{--verde:#06452f;--verde2:#0b6847;--crema:#f1e5ca;--papel:#fff7e6;--amarillo:#d8c52b;--rojo:#b42318;--gris:#647067}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crema);color:#17221b;font-family:Arial,Helvetica,sans-serif}
+header{background:var(--verde);color:#fff;padding:18px max(4%,calc((100% - 1100px)/2));display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font: bold 27px Georgia,serif;margin:0}
+header a{color:#fff}
+main{width:min(1100px,94%);margin:22px auto 50px}
+.panel{background:var(--papel);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 8px 25px #00000012}
+h2{color:var(--verde);font: bold 22px Georgia,serif;margin:0 0 15px}
+h3{color:var(--verde);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:bold;color:var(--verde);margin-bottom:5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #b8c6bb;border-radius:9px;background:white;font-size:15px}
+button,.btn{border:0;border-radius:9px;background:var(--verde);color:white;padding:12px 16px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary{background:var(--amarillo);color:#111}
+button:disabled{opacity:.5;cursor:wait}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.notice{padding:12px;border-radius:9px;background:#e5f3e9;color:#145c35;margin-bottom:15px;display:none}
+.error{background:#fde2e2;color:#8c1d1d}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #d9dfd8}
+th{color:var(--verde)}
+.table-wrap{overflow-x:auto}
+.small{font-size:12px;color:var(--gris)}
+#login{max-width:480px;margin:30px auto}
+@media(max-width:600px){header h1{font-size:22px}.panel{padding:15px}table{min-width:600px}}
+</style>
+</head>
+<body>
+<header><div><h1>Mar y Chelas · Inventario</h1><div class="small" style="color:#e5efe8">Almacén, recetas, compras y movimientos</div></div><div><a href="./admin.html">Volver al administrador</a></div></header>
+<main>
+<section id="login" class="panel" style="display:none">
+<h2>Acceso al inventario</h2><div id="loginMsg" class="notice"></div>
+<form id="loginForm"><div style="margin-bottom:12px"><label>Correo</label><input id="email" type="email" required autocomplete="username"></div><div style="margin-bottom:12px"><label>Contraseña</label><input id="password" type="password" required autocomplete="current-password"></div><button>Entrar</button></form>
+</section>
+<section id="app" style="display:none">
+<div id="msg" class="notice"></div>
+<div class="panel"><h2>Existencias actuales</h2><div class="grid" id="resumen"></div><div class="table-wrap"><table><thead><tr><th>Artículo</th><th>Código</th><th>Unidad</th><th>Existencia</th><th>Mínimo</th><th>Almacén</th></tr></thead><tbody id="stockRows"></tbody></table></div></div>
+<div class="panel"><h2>Registrar artículo o insumo</h2><form id="itemForm"><div class="grid">
+<div><label>Nombre</label><input id="itemName" required maxlength="120"></div>
+<div><label>Código</label><input id="itemCode" required maxlength="40" placeholder="INS-001"></div>
+<div><label>Categoría</label><select id="itemCategory" required></select></div>
+<div><label>Tipo</label><select id="itemType"><option value="insumo">Insumo</option><option value="producto">Producto / bebida</option></select></div>
+<div><label>Unidad</label><select id="itemUnit"><option>kg</option><option>g</option><option>litro</option><option>ml</option><option>pieza</option><option>lata</option><option>botella</option><option>paquete</option><option>caja</option><option>manojo</option><option>juego</option></select></div>
+<div><label>Precio de venta (si aplica)</label><input id="itemPrice" type="number" min="0" step=".01" value="0"></div>
+</div><div class="actions"><button>Guardar artículo</button></div></form></div>
+<div class="panel"><h2>Registrar entrada, salida, merma o ajuste</h2><form id="moveForm"><div class="grid">
+<div><label>Artículo</label><select id="moveItem" required></select></div>
+<div><label>Tipo de movimiento</label><select id="moveType"><option value="entrada">Entrada</option><option value="salida">Salida</option><option value="ajuste">Ajuste positivo</option><option value="merma">Merma</option></select></div>
+<div><label>Cantidad</label><input id="moveQty" type="number" min=".001" step=".001" required></div>
+<div><label>Almacén</label><select id="moveWarehouse" required></select></div>
+<div><label>Observaciones</label><input id="moveNote" maxlength="250" placeholder="Motivo / referencia"></div>
+</div><div class="actions"><button>Registrar movimiento</button></div></form></div>
+<div class="panel"><h2>Recetas y preparación</h2><form id="recipeForm"><div class="grid">
+<div><label>Platillo / producto final</label><select id="recipeFinal" required></select></div>
+<div><label>Rendimiento de la receta</label><input id="yield" type="number" min=".001" step=".001" value="1" required></div>
+<div><label>Unidad del rendimiento</label><select id="yieldUnit"><option value="orden">orden</option><option value="pieza">pieza</option><option value="litro">litro</option><option value="porción">porción</option></select></div>
+<div><label>Ingrediente</label><select id="ingredient" required></select></div>
+<div><label>Cantidad por rendimiento</label><input id="ingredientQty" type="number" min=".001" step=".001" required></div>
+<div><label>Unidad</label><select id="ingredientUnit"><option>kg</option><option>g</option><option>litro</option><option>ml</option><option>pieza</option><option>manojo</option><option>juego</option></select></div>
+</div><div class="actions"><button>Agregar ingrediente a receta</button></div></form><div class="table-wrap" style="margin-top:15px"><table><thead><tr><th>Platillo</th><th>Rendimiento</th><th>Ingrediente</th><th>Cantidad</th></tr></thead><tbody id="recipeRows"></tbody></table></div></div>
+<div class="panel"><h2>Registrar compra</h2><form id="purchaseForm"><div class="grid">
+<div><label>Artículo</label><select id="purchaseItem" required></select></div>
+<div><label>Cantidad</label><input id="purchaseQty" type="number" min=".001" step=".001" required></div>
+<div><label>Costo unitario</label><input id="purchaseCost" type="number" min="0" step=".01" required></div>
+<div><label>Proveedor</label><select id="purchaseSupplier"></select></div>
+<div><label>Almacén</label><select id="purchaseWarehouse" required></select></div>
+</div><div class="actions"><button>Guardar compra y recibir mercancía</button></div></form></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/inventario.js"></script>
+</body></html>
