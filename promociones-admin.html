@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06452f">
+<title>Promociones | Mar y Chelas</title>
+<style>
+:root{--verde:#06452f;--verde2:#0b6847;--crema:#fff7e6;--amarillo:#d8c52b;--gris:#647067;--rojo:#b42318}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;font-family:Arial,sans-serif;background:linear-gradient(135deg,#06452f,#123f30);color:#17231c}
+main{max-width:900px;margin:auto}
+header,.panel{background:var(--crema);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 10px 28px #0002}
+h1,h2{color:var(--verde);font-family:Georgia,serif}
+p{line-height:1.5}
+label{display:block;font-weight:bold;color:var(--verde);margin:14px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #bdc9c0;border-radius:10px;font:inherit;background:white}
+button,.link{display:inline-block;border:0;border-radius:10px;padding:12px 16px;background:var(--verde);color:white;font-weight:bold;text-decoration:none;cursor:pointer;margin:8px 6px 0 0}
+button.alt{background:var(--amarillo);color:#111}
+button.danger{background:var(--rojo)}
+.msg{padding:12px;border-radius:10px;background:#e5f3e9;margin:12px 0;display:none}
+.card{background:white;border:1px solid #dce5df;border-radius:12px;padding:14px;margin:10px 0}
+small{color:var(--gris)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+@media(max-width:600px){body{padding:12px}header,.panel{padding:16px}}
+</style>
+</head>
+<body><main>
+<header><h1>🦐 Promociones — Mar y Chelas P.V.</h1><a class="link" href="./admin.html">← Volver al administrador</a><a class="link" href="./promociones-publicas.html">Ver sección pública</a></header>
+<section id="login" class="panel"><h2>Acceso administrativo</h2><p>Inicia sesión con tu cuenta autorizada.</p><label>Correo</label><input id="email" type="email" autocomplete="username"><label>Contraseña</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">Iniciar sesión</button></section>
+<section id="app" class="panel" hidden>
+<div id="msg" class="msg"></div>
+<h2>Publicar promoción</h2>
+<form id="form">
+<label>Nombre de la promoción</label><input id="nombre" maxlength="120" required>
+<label>Descripción y condiciones</label><textarea id="descripcion" maxlength="500"></textarea>
+<label>Tipo de beneficio</label><select id="tipo"><option value="porcentaje">Descuento porcentual</option><option value="monto">Descuento en pesos</option><option value="precio_fijo">Precio fijo promocional</option></select>
+<label>Valor</label><input id="valor" type="number" min="0" step="0.01" required>
+<label>Inicio de vigencia (opcional)</label><input id="inicio" type="datetime-local">
+<label>Fin de vigencia (opcional)</label><input id="fin" type="datetime-local">
+<label>Platillos incluidos (opcional)</label><div id="articulos" class="card">Cargando platillos…</div>
+<button id="publicar" type="submit">PUBLICAR PROMOCIÓN</button>
+</form>
+<h2 style="margin-top:28px">Promociones registradas</h2><div id="lista">Cargando…</div>
+<h2 style="margin-top:28px">Notificaciones de esta cuenta</h2><div id="notificaciones">Cargando…</div>
+<button class="alt" id="salir">Cerrar sesión</button>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+const db=window.supabase.createClient("https://cjsiycrqhzfydrfdznyb.supabase.co","sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y");
+let user=null;
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
+function say(t,bad){$("msg").textContent=t;$("msg").style.display="block";$("msg").style.background=bad?"#fde2e2":"#e5f3e9";}
+function benefit(p){return p.tipo_descuento==="porcentaje"?Number(p.valor)+"% de descuento":p.tipo_descuento==="monto"?"$"+Number(p.valor)+" de descuento":"Precio promocional $"+Number(p.valor);}
+function date(v){return v?new Date(v).toLocaleString("es-MX"):"Sin límite";}
+async function loadArticles(){
+ const {data,error}=await db.from("bd_articulos").select("id,nombre").eq("publicado",true).eq("disponible",true).order("nombre");
+ if(error)throw error;
+ $("articulos").innerHTML=data.length?data.map(a=>'<label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input style="width:auto" type="checkbox" name="art" value="'+esc(a.id)+'">'+esc(a.nombre)+'</label>').join(""):"No hay platillos disponibles.";
+}
+async function loadPromos(){
+ const {data,error}=await db.from("bd_promociones").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,activa,created_at").order("created_at",{ascending:false});
+ if(error)throw error;
+ $("lista").innerHTML=data.length?data.map(p=>'<article class="card"><b>'+esc(p.nombre)+'</b><p>'+esc(benefit(p))+'</p><p>'+esc(p.descripcion||"Sin descripción")+'</p><small>'+esc(date(p.inicia_at))+' — '+esc(date(p.termina_at))+' · '+(p.activa?"ACTIVA":"INACTIVA")+'</small><br><button class="'+(p.activa?"danger":"")+'" data-id="'+esc(p.id)+'" data-active="'+p.activa+'">'+(p.activa?"Desactivar":"Activar")+'</button></article>').join(""):"Todavía no hay promociones.";
+ document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",async()=>{const {error}=await db.from("bd_promociones").update({activa:b.dataset.active!=="true"}).eq("id",b.dataset.id);if(error)return say(error.message,true);await loadPromos();}));
+}
+async function loadNotifications(){
+ const {data,error}=await db.from("bd_notificaciones").select("titulo,mensaje,created_at,leida_at").eq("usuario_id",user.id).order("created_at",{ascending:false}).limit(30);
+ if(error)throw error;
+ $("notificaciones").innerHTML=data.length?data.map(n=>'<article class="card"><b>'+esc(n.titulo)+'</b><p>'+esc(n.mensaje)+'</p><small>'+esc(date(n.created_at))+' · '+(n.leida_at?"Leída":"Nueva")+'</small></article>').join(""):"Todavía no hay notificaciones para esta cuenta.";
+}
+async function openApp(session){
+ user=session.user;
+ const {data:allowed,error}=await db.rpc("bd_tiene_permiso",{p_permiso:"promociones.gestionar"});
+ if(error)throw error;
+ if(!allowed)throw new Error("Tu cuenta no tiene el permiso promociones.gestionar.");
+ $("login").hidden=true;$("app").hidden=false;
+ await Promise.all([loadArticles(),loadPromos(),loadNotifications()]);
+}
+$("loginBtn").addEventListener("click",async()=>{
+ $("loginBtn").disabled=true;
+ try{const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await openApp(data.session);}
+ catch(e){say(e.message,true);}
+ finally{$("loginBtn").disabled=false;}
+});
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();$("publicar").disabled=true;
+ try{
+  const nombre=$("nombre").value.trim(),valor=Number($("valor").value),tipo_descuento=$("tipo").value;
+  if(!nombre||!Number.isFinite(valor)||valor<0)throw new Error("Revisa el nombre y el valor.");
+  if(tipo_descuento==="porcentaje"&&valor>100)throw new Error("El porcentaje no puede superar 100%.");
+  const inicia_at=$("inicio").value?new Date($("inicio").value).toISOString():null;
+  const termina_at=$("fin").value?new Date($("fin").value).toISOString():null;
+  if(inicia_at&&termina_at&&new Date(termina_at)<=new Date(inicia_at))throw new Error("La fecha final debe ser posterior a la inicial.");
+  const {data:p,error}=await db.from("bd_promociones").insert({nombre,descripcion:$("descripcion").value.trim()||null,tipo_descuento,valor,inicia_at,termina_at,activa:true}).select("id").single();
+  if(error)throw error;
+  const ids=Array.from(document.querySelectorAll('input[name="art"]:checked')).map(x=>x.value);
+  if(ids.length){const {error:linkError}=await db.from("bd_promocion_articulos").insert(ids.map(articulo_id=>({promocion_id:p.id,articulo_id})));if(linkError)throw new Error("Promoción creada, pero falló la asociación de platillos: "+linkError.message);}
+  $("form").reset();await Promise.all([loadPromos(),loadNotifications()]);say("Promoción publicada y notificación registrada.");
+ }catch(e){say(e.message,true);try{await Promise.all([loadPromos(),loadNotifications()]);}catch(_){}}
+ finally{$("publicar").disabled=false;}
+});
+$("salir").addEventListener("click",async()=>{await db.auth.signOut();location.reload();});
+db.auth.getSession().then(async({data,error})=>{if(error)return say(error.message,true);if(data.session){try{await openApp(data.session);}catch(e){say(e.message,true);await db.auth.signOut();}}});
+</script></body></html>
