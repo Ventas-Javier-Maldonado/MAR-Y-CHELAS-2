@@ -112,7 +112,7 @@ $("form").addEventListener("submit",async e=>{
   try{
    const synced=await syncPromotion(p.id);
    say("Promoción publicada y sincronizada con Barrio Food Digital. La notificación interna de Mar y Chelas quedó registrada.");
-   if(synced.notification_queued)whatsappNotice("🔥 ¡NUEVA PROMOCIÓN PUBLICADA! Un restaurante acaba de lanzar una oferta.");
+   if(synced.notification_queued)whatsappNotice("🔥 NUEVA PROMOCIÓN EN BARRIO FOOD DIGITAL\n\nRestaurante: Mar y Chelas 2\nPromoción: "+nombre+"\nBeneficio: "+benefit({tipo_descuento,valor})+"\n\nYa está sincronizada y visible en la sección PROMOCIONES.\nhttps://ventas-javier-maldonado.github.io/BARRIO-FOOD-DIGITAL/#promociones");
   }catch(syncError){
    say("La promoción se guardó en Mar y Chelas, pero falta sincronizarla con Barrio Food: "+syncError.message+". Usa Reintentar sincronización.",true);
   }
