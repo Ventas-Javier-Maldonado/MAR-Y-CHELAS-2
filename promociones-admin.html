@@ -30,6 +30,7 @@ small{color:var(--gris)}
 <section id="login" class="panel"><h2>Acceso administrativo</h2><p>Inicia sesión con tu cuenta autorizada.</p><label>Correo</label><input id="email" type="email" autocomplete="username"><label>Contraseña</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">Iniciar sesión</button></section>
 <section id="app" class="panel" hidden>
 <div id="msg" class="msg"></div>
+<div id="whatsappNotice" class="msg" style="display:none;background:#e5f3e9"><b>AVISO PARA BARRIO DIGITAL</b><p>La promoción quedó registrada. Abre WhatsApp y pulsa Enviar para avisar al administrador.</p><a id="whatsappNoticeLink" class="link" target="_blank" rel="noopener">ABRIR WHATSAPP</a></div>
 <h2>Publicar promoción</h2>
 <form id="form">
 <label>Nombre de la promoción</label><input id="nombre" maxlength="120" required>
@@ -56,16 +57,24 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function say(t,bad){$("msg").textContent=t;$("msg").style.display="block";$("msg").style.background=bad?"#fde2e2":"#e5f3e9";}
 function benefit(p){return p.tipo_descuento==="porcentaje"?Number(p.valor)+"% de descuento":p.tipo_descuento==="monto"?"$"+Number(p.valor)+" de descuento":"Precio promocional $"+Number(p.valor);}
 function date(v){return v?new Date(v).toLocaleString("es-MX"):"Sin límite";}
+function whatsappNotice(text){$("whatsappNoticeLink").href="https://wa.me/523221340289?text="+encodeURIComponent(text);$("whatsappNotice").style.display="block";}
+async function syncPromotion(id){
+ const {data,error}=await db.functions.invoke("bd-sync-barrio-food",{body:{promotion_id:id}});
+ if(error)throw error;
+ if(!data||data.ok!==true)throw new Error(data?.error||"No se pudo sincronizar con Barrio Food Digital.");
+ return data;
+}
 async function loadArticles(){
  const {data,error}=await db.from("bd_articulos").select("id,nombre").eq("publicado",true).eq("disponible",true).order("nombre");
  if(error)throw error;
  $("articulos").innerHTML=data.length?data.map(a=>'<label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input style="width:auto" type="checkbox" name="art" value="'+esc(a.id)+'">'+esc(a.nombre)+'</label>').join(""):"No hay platillos disponibles.";
 }
 async function loadPromos(){
- const {data,error}=await db.from("bd_promociones").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,activa,created_at").order("created_at",{ascending:false});
+ const {data,error}=await db.from("bd_promociones").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,activa,created_at,bfd_sync_status,bfd_sync_error").order("created_at",{ascending:false});
  if(error)throw error;
  $("lista").innerHTML=data.length?data.map(p=>'<article class="card"><b>'+esc(p.nombre)+'</b><p>'+esc(benefit(p))+'</p><p>'+esc(p.descripcion||"Sin descripción")+'</p><small>'+esc(date(p.inicia_at))+' — '+esc(date(p.termina_at))+' · '+(p.activa?"ACTIVA":"INACTIVA")+'</small><br><button class="'+(p.activa?"danger":"")+'" data-id="'+esc(p.id)+'" data-active="'+p.activa+'">'+(p.activa?"Desactivar":"Activar")+'</button></article>').join(""):"Todavía no hay promociones.";
- document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",async()=>{const {error}=await db.from("bd_promociones").update({activa:b.dataset.active!=="true"}).eq("id",b.dataset.id);if(error)return say(error.message,true);await loadPromos();}));
+ document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{const active=b.dataset.active!=="true";const {error}=await db.from("bd_promociones").update({activa:active}).eq("id",b.dataset.id);if(error)throw error;const synced=await syncPromotion(b.dataset.id);await loadPromos();say(active?"Promoción activada y sincronizada con Barrio Food.":"Promoción desactivada también en Barrio Food.");if(active&&synced.notification_queued)whatsappNotice("🔥 ¡NUEVA PROMOCIÓN PUBLICADA! Un restaurante acaba de lanzar una oferta.");}catch(e){say("El cambio local se guardó, pero la sincronización requiere reintento: "+e.message,true);await loadPromos();}finally{b.disabled=false;}}));
+ document.querySelectorAll("[data-sync]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await syncPromotion(b.dataset.sync);await loadPromos();say("Promoción sincronizada con Barrio Food Digital.");}catch(e){say(e.message,true);}finally{b.disabled=false;}}));
 }
 async function loadNotifications(){
  const {data,error}=await db.from("bd_notificaciones").select("titulo,mensaje,created_at,leida_at").eq("usuario_id",user.id).order("created_at",{ascending:false}).limit(30);
@@ -99,7 +108,14 @@ $("form").addEventListener("submit",async e=>{
   if(error)throw error;
   const ids=Array.from(document.querySelectorAll('input[name="art"]:checked')).map(x=>x.value);
   if(ids.length){const {error:linkError}=await db.from("bd_promocion_articulos").insert(ids.map(articulo_id=>({promocion_id:p.id,articulo_id})));if(linkError)throw new Error("Promoción creada, pero falló la asociación de platillos: "+linkError.message);}
-  $("form").reset();await Promise.all([loadPromos(),loadNotifications()]);say("Promoción publicada y notificación registrada.");
+  $("form").reset();await Promise.all([loadPromos(),loadNotifications()]);
+  try{
+   const synced=await syncPromotion(p.id);
+   say("Promoción publicada y sincronizada con Barrio Food Digital. La notificación interna de Mar y Chelas quedó registrada.");
+   if(synced.notification_queued)whatsappNotice("🔥 ¡NUEVA PROMOCIÓN PUBLICADA! Un restaurante acaba de lanzar una oferta.");
+  }catch(syncError){
+   say("La promoción se guardó en Mar y Chelas, pero falta sincronizarla con Barrio Food: "+syncError.message+". Usa Reintentar sincronización.",true);
+  }
  }catch(e){say(e.message,true);try{await Promise.all([loadPromos(),loadNotifications()]);}catch(_){}}
  finally{$("publicar").disabled=false;}
 });
