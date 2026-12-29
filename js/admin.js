@@ -589,7 +589,7 @@ async function cargarPersonal() {
     lista.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:620px;"><thead><tr><th style="text-align:left;padding:9px;">Personal</th><th style="text-align:left;padding:9px;">Roles</th><th style="text-align:left;padding:9px;">Estado</th><th style="text-align:left;padding:9px;">Administrar</th></tr></thead><tbody>'+
       (perfiles.data||[]).map(p=>{
         const asignados=(asignaciones.data||[]).filter(a=>a.usuario_id===p.id).map(a=>roleById.get(a.rol_id)).filter(Boolean);
-        const roleText=asignados.map(x=>escapar(x.nombre)).join(", ")||"Sin rol activo";
+        const roleText=asignados.map(x=>escapar(x.nombre)+(puedeGestionar&&p.id!==usuarioActual.id&&!["administrador","propietario"].includes(x.codigo)?' <button type="button" data-quitar-rol="'+p.id+'" data-codigo-rol="'+escapar(x.codigo)+'" style="padding:4px 7px;margin:2px;background:#a52a22;color:white;">Quitar</button>':"")).join(" ")||"Sin rol activo";
         const select=puedeGestionar?'<select data-rol-usuario="'+p.id+'" style="max-width:190px;padding:8px;">'+opciones.map(x=>'<option value="'+escapar(x.codigo)+'">'+escapar(x.nombre)+'</option>').join("")+'</select>':'';
         const actions=puedeGestionar&&p.id!==usuarioActual.id?'<button type="button" data-asignar-rol="'+p.id+'" style="padding:8px 10px;">Asignar rol</button> <button type="button" data-estado-usuario="'+p.id+'" data-activo="'+p.activo+'" style="padding:8px 10px;background:'+(p.activo?"#a52a22":"#0b6847")+';color:white;">'+(p.activo?"Desactivar":"Reactivar")+'</button>':'';
         return '<tr style="border-top:1px solid #dce5df;"><td style="padding:9px;">'+escapar(p.nombre||"Sin nombre")+'<small style="display:block;color:#647067;">'+escapar(p.email||"")+'</small></td><td style="padding:9px;">'+roleText+'</td><td style="padding:9px;">'+(p.activo?"Activo":"Inactivo")+'</td><td style="padding:9px;"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">'+select+actions+'</div></td></tr>';
@@ -597,6 +597,13 @@ async function cargarPersonal() {
     lista.querySelectorAll("[data-asignar-rol]").forEach(b=>b.addEventListener("click",async()=>{
       b.disabled=true;
       try{const id=b.dataset.asignarRol,select=lista.querySelector('[data-rol-usuario="'+id+'"]');const {error}=await clienteAdmin.rpc("bd_asignar_rol",{p_usuario_id:id,p_codigo_rol:select.value});if(error)throw error;aviso.textContent="Rol asignado correctamente.";aviso.className="mensaje activo ok";await cargarPersonal();}
+      catch(e){aviso.textContent=e.message;aviso.className="mensaje activo error";}
+      finally{b.disabled=false;}
+    }));
+    lista.querySelectorAll("[data-quitar-rol]").forEach(b=>b.addEventListener("click",async()=>{
+      if(!confirm("¿Retirar este rol a la persona seleccionada?"))return;
+      b.disabled=true;
+      try{const {error}=await clienteAdmin.rpc("bd_quitar_rol",{p_usuario_id:b.dataset.quitarRol,p_codigo_rol:b.dataset.codigoRol});if(error)throw error;aviso.textContent="Rol retirado correctamente.";aviso.className="mensaje activo ok";await cargarPersonal();}
       catch(e){aviso.textContent=e.message;aviso.className="mensaje activo error";}
       finally{b.disabled=false;}
     }));
