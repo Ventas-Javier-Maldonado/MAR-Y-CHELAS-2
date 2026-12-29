@@ -459,7 +459,10 @@ async function abrirAdministrador(session) {
 
   const { data: puedeInvitar, error: errorInvitar } = await clienteAdmin.rpc("bd_tiene_permiso", { p_permiso:"usuarios.gestionar" });
   if (errorInvitar) throw errorInvitar;
-  $("usuariosPanel").style.display = (puedeInvitar || (await clienteAdmin.rpc("bd_tiene_permiso",{p_permiso:"usuarios.leer"})).data) ? "block" : "none";
+  const {data:puedeLeerPersonal,error:errorLeerPersonal}=await clienteAdmin.rpc("bd_tiene_permiso",{p_permiso:"usuarios.leer"});
+  if(errorLeerPersonal)throw errorLeerPersonal;
+  $("usuariosPanel").style.display = (puedeInvitar || puedeLeerPersonal) ? "block" : "none";
+  $("invitarForm").style.display = puedeInvitar ? "block" : "none";
   if ($("usuariosPanel").style.display === "block") await cargarPersonal();
   $("rolPropietario").hidden = (usuarioActual.email || "").toLowerCase() !== "ventas.rodrigomaldonado@gmail.com";
 
