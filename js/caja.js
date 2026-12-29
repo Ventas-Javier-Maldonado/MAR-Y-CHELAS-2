@@ -65,7 +65,9 @@ btn.disabled=true;btn.textContent="Registrando…";
 let pedidoId=null,ventaId=null;
 try{
 if(isDelivery)pedidoId=await rpc("bd_crear_pedido",{p_detalles:details,p_tipo:"domicilio",p_cliente_id:null,p_mesa_id:null,p_notas:"Cliente: "+name+". Tel: "+phone+". "+notes});
+try{
 ventaId=await rpc("bd_registrar_venta",{p_detalles:details,p_pagos:payments,p_almacen_id:S.warehouse?.id||null,p_cliente_id:null,p_sucursal_id:S.box.sucursal_id||null,p_sesion_caja_id:S.shift.id,p_descuento:discount,p_impuestos:0,p_notas:isDelivery?"Pedido domicilio "+pedidoId+". Cliente "+name+", teléfono "+phone+".":(type==="recoger"?"Pedido para recoger.":type==="mesa"?"Pedido de mesa.":"Venta de mostrador.")});
+}catch(error){if(pedidoId)throw Error("El pedido local "+pedidoId+" quedó creado, pero la venta no se registró. Revisa ese pedido antes de volver a cobrar. Detalle: "+error.message);throw error;}
 if(isDelivery){
 try{
 await rpc("bd_crear_entrega",{p_pedido_id:pedidoId,p_direccion:destination,p_costo:0,p_referencias:zone+" "+notes});
