@@ -55,3 +55,15 @@ main{max-width:1500px}
 @media(max-width:540px){.cash-heading{align-items:flex-start;flex-direction:column}.cash-heading h2{font-size:25px}.cash-metrics{gap:8px}.cash-metric{padding:13px;min-height:102px}.cash-metric strong{font-size:22px}.cash-metric.cash-total strong{font-size:26px}.cash-counts{grid-template-columns:1fr}.cash-counts div{display:flex;justify-content:space-between;align-items:center}.shift-live{margin-left:0;width:100%}}
 @media print{body{background:#fff!important}.topbar,.tabs,.cash-actions,#notice,.communication{display:none!important}main{padding:0!important}.cash-heading{color:#111}.cash-subtitle{color:#333}.cash-metric,.cash-section{box-shadow:none;border:1px solid #bbb;break-inside:avoid}.cash-metrics{grid-template-columns:repeat(3,1fr)}}
 \n.whatsapp-quick{position:fixed;right:18px;bottom:76px;z-index:30;border:0;border-radius:30px;background:#167b48;color:#fff;padding:12px 17px;box-shadow:0 9px 26px #062e1e55;font-weight:850}\n@media(max-width:540px){.whatsapp-quick{right:12px;bottom:70px;padding:10px 14px}}\n
+.quick-actions{position:fixed;right:20px;bottom:18px;z-index:50;display:flex;align-items:stretch;gap:10px;padding:8px;border:1px solid rgba(255,255,255,.72);border-radius:20px;background:rgba(255,250,239,.96);box-shadow:0 10px 32px rgba(4,44,29,.24);backdrop-filter:blur(12px)}
+.quick-action{width:104px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid rgba(6,69,47,.13);border-radius:14px;background:#fff;color:#06452f;font-size:11px;font-weight:800;line-height:1.1;box-shadow:0 2px 6px rgba(6,69,47,.07);cursor:pointer}
+.quick-action:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(6,69,47,.15)}
+.quick-icon{position:relative;display:grid;place-items:center;width:31px;height:31px}
+.quick-icon svg{width:27px;height:27px;display:block}
+.quick-count{position:absolute;top:-7px;right:-10px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#d8b943;color:#173e2b;font-size:10px;border:2px solid #fff}
+.quick-whatsapp{color:#fff;background:#16834d;border-color:#16834d}
+.quick-whatsapp .quick-icon svg{width:29px;height:29px}
+.quick-delivery{background:#fff7e6;border-color:#dfc46b}
+.quick-accounts{background:#06452f;color:#fff;border-color:#06452f}
+@media(max-width:540px){.quick-actions{right:10px;bottom:10px;left:10px;justify-content:center;gap:7px;padding:7px;border-radius:17px}.quick-action{width:calc((100vw - 64px)/3);max-width:112px;height:68px;font-size:10px}.quick-icon{width:27px;height:27px}.quick-icon svg{width:24px;height:24px}main{padding-bottom:112px}}
+@media print{.quick-actions{display:none!important}}
