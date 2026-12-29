@@ -14,7 +14,7 @@
     ["cuentas","Cuentas","Cuentas abiertas, cargos y pagos","./caja.html"],
     ["domicilios","Domicilios","Gestión de entregas y seguimiento desde caja","./caja.html"],
     ["inventario","Inventario","Artículos, existencias, recetas y movimientos","./inventario.html"],
-    ["mesas","Mesas","Plano, disponibilidad y cuentas por mesa","./operaciones-admin.html#tables"],
+    ["mesas","Mesas","Disponibilidad, cuentas y operación de mesas","./caja.html"],
     ["multicaja","Multicaja","Varias cajas, responsables y cortes independientes","./operaciones-admin.html#cash"],
     ["multiinventario","Multiinventario","Varios almacenes, sucursales y traspasos","./operaciones-admin.html#warehouses"],
     ["pedidos","Pedidos","Comandas, preparación y estados","./caja.html"],
@@ -27,7 +27,7 @@
   const permissionByCode = {
     administracion:"usuarios.leer",caja:"caja.operar",catalogo:"catalogo.gestionar",clientes:"clientes.leer",
     compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"domicilios.gestionar",
-    inventario:"inventario.leer",mesas:"mesas.gestionar",multicaja:"caja.leer",multiinventario:"inventario.leer",
+    inventario:"inventario.leer",mesas:"pedidos.gestionar",multicaja:"caja.leer",multiinventario:"inventario.leer",
     pedidos:"pedidos.gestionar",promociones:"promociones.gestionar",reportes:"reportes.leer",
     sucursales:"negocio.leer",ventas:"reportes.leer"
   };
