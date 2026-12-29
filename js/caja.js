@@ -57,17 +57,29 @@ function deliveryFields(){$("deliveryFields").hidden=$("orderType").value!=="dom
 function wa(phone,text){const digits=String(phone||"").replace(/\D/g,"");return digits?"https://wa.me/52"+digits.slice(-10)+"?text="+encodeURIComponent(text):"";}
 async function charge(){
 if(!S.cart.length||!S.shift)throw Error("Abre la caja y agrega productos.");
-const subtotal=S.cart.reduce((s,x)=>s+x.price*x.quantity,0),discount=Math.max(0,Number($("discount").value)||0),total=Math.round((subtotal-discount)*100)/100;if(discount>subtotal)throw Error("El descuento no puede superar el subtotal.");
-const method=$("paymentMethod").value,received=Number($("cashReceived").value)||0;if(method==="efectivo"&&received<total)throw Error("El efectivo recibido no cubre el total.");
+if(!S.box?.sucursal_id)throw Error("La caja no está vinculada a una sucursal operativa. Solicita al administrador que la configure.");
+const subtotal=S.cart.reduce((s,x)=>s+x.price*x.quantity,0),discount=Math.max(0,Number($("discount").value)||0),total=Math.round((subtotal-discount)*100)/100;
+if(discount>subtotal)throw Error("El descuento no puede superar el subtotal.");
+const method=$("paymentMethod").value,received=Number($("cashReceived").value)||0;
+if(method==="efectivo"&&received<total)throw Error("El efectivo recibido no cubre el total.");
 const type=$("orderType").value,isDelivery=type==="domicilio",name=$("customerName").value.trim(),phone=$("customerPhone").value.trim(),destination=$("destination").value.trim(),zone=$("zone").value.trim(),notes=$("deliveryNotes").value.trim();
 if(isDelivery&&(!name||phone.replace(/\D/g,"").length<10||destination.length<4))throw Error("Para domicilio captura nombre, teléfono y dirección completa.");
-const details=S.cart.map(x=>({articulo_id:x.id,cantidad:x.quantity,descuento:0})),payments=[{metodo:method,monto:total,referencia:null}],btn=$("charge");btn.disabled=true;btn.textContent="Registrando…";
+const needsWarehouse=S.cart.some(x=>{const p=S.products.find(y=>y.id===x.id);return !!p?.controla_inventario||S.recipeIds.includes(x.id);});
+if(needsWarehouse&&!S.warehouse)throw Error("Hay productos con inventario o receta, pero esta sucursal no tiene un almacén operativo configurado.");
+const details=S.cart.map(x=>({articulo_id:x.id,cantidad:x.quantity,descuento:0})),payments=[{metodo:method,monto:total,referencia:null}],btn=$("charge");
+btn.disabled=true;btn.textContent="Registrando…";
 let pedidoId=null,ventaId=null;
 try{
-if(isDelivery){pedidoId=await rpc("bd_crear_pedido",{p_detalles:details,p_tipo:"domicilio",p_cliente_id:null,p_mesa_id:null,p_notas:"Cliente: "+name+". Tel: "+phone+". "+notes});await rpc("bd_actualizar_estado_pedido",{p_pedido_id:pedidoId,p_estado:"aceptado"});await rpc("bd_crear_entrega",{p_pedido_id:pedidoId,p_direccion:destination,p_costo:0,p_referencias:zone+" "+notes});}
-ventaId=await rpc("bd_registrar_venta",{p_detalles:details,p_pagos:payments,p_almacen_id:null,p_cliente_id:null,p_sucursal_id:null,p_sesion_caja_id:S.shift.id,p_descuento:discount,p_impuestos:0,p_notas:isDelivery?"Pedido domicilio "+pedidoId+". Cliente "+name+", teléfono "+phone+".":(type==="recoger"?"Pedido para recoger.":type==="mesa"?"Pedido de mesa.":"Venta de mostrador.")});
-if(isDelivery){try{const res=await bridge("create_service",{destination,customer_name:name,customer_phone:phone,zone,details:"Pedido "+pedidoId+". "+notes,ready_in_minutes:0,offered_amount:Number($("courierAmount").value)||0});notify("Venta cobrada. Pedido "+pedidoId+" y servicio "+(res.service?.folio||"") +" publicados en Barrio Food Reparto.");}catch(e){notify("Venta y pedido local registrados. No se pudo publicar en Reparto: "+e.message+". Reintenta desde Reparto.",true);}}
-else notify("Cobro registrado correctamente. Folio de venta "+ventaId+".");
+if(isDelivery)pedidoId=await rpc("bd_crear_pedido",{p_detalles:details,p_tipo:"domicilio",p_cliente_id:null,p_mesa_id:null,p_notas:"Cliente: "+name+". Tel: "+phone+". "+notes});
+ventaId=await rpc("bd_registrar_venta",{p_detalles:details,p_pagos:payments,p_almacen_id:S.warehouse?.id||null,p_cliente_id:null,p_sucursal_id:S.box.sucursal_id,p_sesion_caja_id:S.shift.id,p_descuento:discount,p_impuestos:0,p_notas:isDelivery?"Pedido domicilio "+pedidoId+". Cliente "+name+", teléfono "+phone+".":(type==="recoger"?"Pedido para recoger.":type==="mesa"?"Pedido de mesa.":"Venta de mostrador.")});
+if(isDelivery){
+try{
+await rpc("bd_crear_entrega",{p_pedido_id:pedidoId,p_direccion:destination,p_costo:0,p_referencias:zone+" "+notes});
+await rpc("bd_actualizar_estado_pedido",{p_pedido_id:pedidoId,p_estado:"aceptado"});
+const res=await bridge("create_service",{destination,customer_name:name,customer_phone:phone,zone,details:"Pedido "+pedidoId+". "+notes,ready_in_minutes:0,offered_amount:Number($("courierAmount").value)||0});
+notify("Cobro registrado. Pedido "+pedidoId+" y servicio "+(res.service?.folio||"") +" publicados en Barrio Food Reparto.");
+}catch(e){notify("Venta registrada ("+ventaId+"). Pedido local "+pedidoId+". Atención: "+e.message+". Revisa el pedido antes de intentar cobrar de nuevo.",true);}
+}else notify("Cobro registrado correctamente. Folio de venta "+ventaId+".");
 if(method==="efectivo"&&received>total)notify("Cobro registrado. Cambio: "+mx(received-total)+".");
 const url=isDelivery?wa(phone,"Hola "+name+", recibimos tu pedido en Mar y Chelas 2. Total "+mx(total)+". Te avisaremos cuando avance tu entrega."):"";
 S.cart=[];$("discount").value="0";$("cashReceived").value="";renderCart();
