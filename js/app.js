@@ -282,7 +282,10 @@
 
   async function cargarPromociones() {
     const contenedor = document.getElementById("promosMenu");
-    if (!contenedor || !cliente) return;
+    const seccion = document.getElementById("promociones");
+    if (!contenedor || !seccion || !cliente) return;
+    seccion.hidden = true;
+    contenedor.replaceChildren();
 
     try {
       const { data, error } = await cliente
@@ -293,13 +296,18 @@
 
       if (error) throw error;
 
-      if (!Array.isArray(data) || !data.length) {
-        contenedor.innerHTML = '<article class="promo-menu-card"><div class="promo-menu-contenido">Por el momento no hay promociones vigentes.</div></article>';
-        return;
-      }
+      const ahora = Date.now();
+      const vigentes = (Array.isArray(data) ? data : []).filter(function (promo) {
+        const inicio = promo.inicia_at ? new Date(promo.inicia_at).getTime() : null;
+        const fin = promo.termina_at ? new Date(promo.termina_at).getTime() : null;
+        return (inicio === null || (Number.isFinite(inicio) && inicio <= ahora))
+          && (fin === null || (Number.isFinite(fin) && fin >= ahora));
+      });
+      if (!vigentes.length) return;
 
+      seccion.hidden = false;
       contenedor.replaceChildren();
-      data.forEach(function (promo) {
+      vigentes.forEach(function (promo) {
         const tarjeta = document.createElement("article");
         tarjeta.className = "promo-menu-card";
 
@@ -342,7 +350,8 @@
       });
     } catch (error) {
       console.error("Mar y Chelas: no se pudieron cargar las promociones.", error);
-      contenedor.innerHTML = '<article class="promo-menu-card"><div class="promo-menu-contenido">No fue posible consultar las promociones. Intenta actualizar el menú.</div></article>';
+      seccion.hidden = true;
+      contenedor.replaceChildren();
     }
   }
 
