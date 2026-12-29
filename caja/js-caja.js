@@ -130,7 +130,7 @@ async function loadNewAccounts(){
  if(error)throw error;
  const rows=data||[];
  $("newAccountsBadge").hidden=!rows.length;
- $("newAccountsBadge").textContent=String(rows.length);
+ $("newAccountsBadge").textContent=String(rows.length);$("accountsQuickBadge").hidden=!rows.length;$("accountsQuickBadge").textContent=String(rows.length);
  $("ordersList").innerHTML=rows.length?rows.map(x=>{
   const note=String(x.notas||"");
   const match=note.match(/(?:tel(?:éfono)?\\s*[:.]?\\s*)([+\\d\\s()-]{10,})/i);
@@ -283,7 +283,7 @@ $("refreshTables").onclick=()=>loadTables().catch(e=>notify(e.message,true));$("
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>view(b.dataset.view));
 $("search").oninput=renderProducts;$("clearCart").onclick=()=>{S.cart=[];renderCart();};$("discount").oninput=renderCart;$("cashReceived").oninput=renderCart;$("paymentMethod").onchange=()=>{$("cashReceivedWrap").hidden=$("paymentMethod").value!=="efectivo";renderCart();};$("orderType").onchange=deliveryFields;
 $("charge").onclick=()=>charge().catch(e=>notify(e.message,true));$("refreshOrders").onclick=()=>loadOrders().catch(e=>notify(e.message,true));$("refreshDelivery").onclick=loadDelivery;$("refreshSales").onclick=()=>loadSales().catch(e=>notify(e.message,true));$("refreshShiftHistory").onclick=()=>loadShiftHistory().catch(e=>notify(e.message,true));$("refreshCashMovements").onclick=()=>loadCashMovements().catch(e=>notify(e.message,true));$("cashMovementForm").onsubmit=e=>registerCashMovement(e).catch(err=>notify(err.message,true));
-$("closeChat").onclick=()=>{$("chatPanel").hidden=true;S.selectedService=null;};$("messageForm").onsubmit=e=>sendMessage(e).catch(err=>notify(err.message,true));$("communication").onclick=()=>view("delivery");$("whatsappQuick").onclick=()=>{const phone=prompt("Número de WhatsApp del contacto (10 dígitos):","");if(phone===null)return;const digits=phone.replace(/\\D/g,"");if(digits.length<10){notify("Captura un número válido de 10 dígitos.",true);return;}window.open(wa(digits,""),"_blank","noopener");};$("cashReceivedWrap").hidden=false;
+$("closeChat").onclick=()=>{$("chatPanel").hidden=true;S.selectedService=null;};$("messageForm").onsubmit=e=>sendMessage(e).catch(err=>notify(err.message,true));$("accountsQuick").onclick=()=>view("orders");$("communication").onclick=()=>view("delivery");$("whatsappQuick").onclick=()=>{const phone=prompt("Número de WhatsApp del contacto (10 dígitos):","");if(phone===null)return;const digits=phone.replace(/\\D/g,"");if(digits.length<10){notify("Captura un número válido de 10 dígitos.",true);return;}window.open(wa(digits,""),"_blank","noopener");};$("cashReceivedWrap").hidden=false;
 }
 async function boot(){bind();const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){try{await start(data.session);}catch(e){notify(e.message,true);await db.auth.signOut();$("loginPanel").hidden=false;$("app").hidden=true;}}db.auth.onAuthStateChange((_event,session)=>{if(!session){S.session=null;clearInterval(S.timer);}});}
 boot().catch(e=>{$("loginMessage").textContent=e.message||"No se pudo iniciar la aplicación.";});
