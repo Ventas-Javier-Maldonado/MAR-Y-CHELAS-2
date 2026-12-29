@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#073d2d"><title>Mar y Chelas · Caja</title><link rel="stylesheet" href="./caja.css"></head>
 <body>
-<header class="topbar"><a class="brand" href="./index.html"><span class="brand-mark">MC</span><span>MAR Y CHELAS<small>CAJA Y REPARTO</small></span></a><div class="top-actions"><span id="sessionLabel">Sin sesión</span><button id="logout" class="ghost" hidden>Cerrar sesión</button></div></header>
+<header class="topbar"><a class="brand" href="./index.html"><span class="brand-mark">MC</span><span>MAR Y CHELAS<small>CAJA Y REPARTO</small></span></a><div class="top-actions"><span id="sessionLabel">Sin sesión</span><a id="operationsLink" href="./operaciones-admin.html?stay=1" hidden style="color:inherit;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;">Centro de operaciones</a><button id="logout" class="ghost" hidden>Cerrar sesión</button></div></header>
 <main>
 <section id="loginPanel" class="login-card"><p class="eyebrow">PUNTO DE VENTA</p><h1>Acceso de cajera</h1><p>Entra con tu cuenta autorizada de Mar y Chelas.</p><form id="loginForm"><label>Correo<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary wide">Iniciar sesión</button></form><p id="loginMessage" class="message" role="alert"></p><a href="./admin.html">Volver al administrador</a></section>
 <section id="app" hidden><div id="notice" class="notice" role="status"></div>
