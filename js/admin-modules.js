@@ -5,7 +5,7 @@
   const KEY = "sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
   const db = window.supabase.createClient(URL, KEY);
   const modules = [
-    ["administracion","Administración","Control general, configuración y permisos","./operaciones-admin.html"],
+    ["administracion","Administración","Control general, configuración y permisos","#usuariosPanel"],
     ["caja","Caja","Apertura, movimientos, cortes y cierres","./caja.html"],
     ["catalogo","Catálogo","Platillos, productos, precios y publicación","#selectorSeccion"],
     ["clientes","Clientes","Directorio e historial de clientes","./operaciones-admin.html#clients"],
