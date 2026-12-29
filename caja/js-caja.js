@@ -27,7 +27,7 @@ $("createBox").hidden=![ "administrador","gerente"].includes(S.role);
 $("cashSetup").hidden=true;
 const {data:open,error:oe}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("estado","abierta").eq("usuario_apertura",S.user.id).order("apertura_at",{ascending:false}).limit(1).maybeSingle();if(oe)throw oe;
 if(open){S.box=S.boxes.find(x=>x.id===open.caja_id)||S.boxes[0];S.shift=open;await showWorkspace();return;}
-if(S.boxes.length>1){$("boxSelect").innerHTML=S.boxes.map(x=>"<option value=\\""+x.id+"\\">"+esc(x.nombre)+" · "+esc(x.codigo)+"</option>").join("");$("boxPicker").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
+if(S.boxes.length>1){$("boxSelect").innerHTML=S.boxes.map(x=>`<option value="${x.id}">${esc(x.nombre)} · ${esc(x.codigo)}</option>`).join("");$("boxPicker").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
 S.box=S.boxes[0];$("boxTitle").textContent=S.box.nombre;$("openShift").hidden=false;$("workspace").hidden=true;
 }
 
@@ -245,7 +245,8 @@ async function saveAssignment(e){
  await loadAssignmentPanel();
 }
 function bind(){
-$("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));\n$("assignmentForm").onsubmit=e=>saveAssignment(e).catch(err=>notify(err.message,true));\n$("showAssignPanel").onclick=()=>{$("assignBoxPanel").hidden=!$("assignBoxPanel").hidden;};
+$("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));
+$("assignmentForm").onsubmit=e=>saveAssignment(e).catch(err=>notify(err.message,true));\n$("showAssignPanel").onclick=()=>{$("assignBoxPanel").hidden=!$("assignBoxPanel").hidden;};
 $("refreshCashDashboard").onclick=()=>loadCashDashboard().catch(e=>notify(e.message,true));
 $("showTransfers").onclick=()=>{const panel=$("transferDetails"),open=panel.hidden;panel.hidden=!open;$("showTransfers").setAttribute("aria-expanded",String(open));$("transferChevron").textContent=open?"⌃":"⌄";};
 $("printCashCut").onclick=()=>{loadCashDashboard().then(()=>window.print()).catch(e=>notify(e.message,true));};
