@@ -4,7 +4,7 @@ const URL="https://cjsiycrqhzfydrfdznyb.supabase.co";
 const KEY="sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
 const db=window.supabase.createClient(URL,KEY);
 const $=id=>document.getElementById(id);
-const state={user:null,permissions:{},branches:[],boxes:[],warehouses:[],tables:[],clients:[],qr:[]};
+const state={user:null,permissions:{},branches:[],boxes:[],warehouses:[],tables:[],clients:[],qr:[],devices:[]};
 const money=n=>new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(Number(n)||0);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 function notice(text,bad=false){const el=$("notice");el.textContent=text;el.className="notice show"+(bad?" error":"");}
@@ -52,6 +52,14 @@ async function loadQr(){
  rows("qrRows",state.qr,x=>'<tr><td>'+esc(x.codigo)+'</td><td>'+esc(x.nombre)+'</td><td>'+esc(x.tipo)+'</td><td>'+esc(x.descripcion||"—")+'</td><td>'+(x.activo?"Activo":"Inactivo")+'</td><td><button class="'+(x.activo?"danger":"secondary")+'" data-qr="'+esc(x.id)+'" data-active="'+x.activo+'">'+(x.activo?"Desactivar":"Reactivar")+'</button></td></tr>');
  document.querySelectorAll("[data-qr]").forEach(b=>b.onclick=()=>toggle("bd_areas_qr","activo",b.dataset.qr,b.dataset.active!=="true","qr.gestionar",loadQr));
 }
+async function loadDevices(){
+ if(!(await has("qr.gestionar")))return;
+ const {data,error}=await db.from("bd_dispositivos").select("id,nombre,identificador,tipo,activo").order("nombre");
+ if(error)throw error;
+ state.devices=data||[];
+ rows("deviceRows",state.devices,x=>'<tr><td>'+esc(x.nombre)+'</td><td>'+esc(x.identificador)+'</td><td>'+esc(x.tipo)+'</td><td>'+(x.activo?"Autorizado":"Desactivado")+'</td><td><button class="'+(x.activo?"danger":"secondary")+'" data-device="'+esc(x.id)+'" data-active="'+x.activo+'">'+(x.activo?"Revocar":"Reactivar")+'</button></td></tr>');
+ document.querySelectorAll("[data-device]").forEach(b=>b.onclick=()=>toggle("bd_dispositivos","activo",b.dataset.device,b.dataset.active!=="true","qr.gestionar",loadDevices));
+}
 async function toggle(table,column,id,value,permission,refresh){try{
  await requirePermission(permission);
  if(!value&&table==="bd_cajas"){const r=await db.from("bd_caja_sesiones").select("id",{count:"exact",head:true}).eq("caja_id",id).eq("estado","abierta");if(r.error)throw r.error;if(r.count>0)throw new Error("No puedes desactivar una caja con un turno abierto.");}
@@ -90,7 +98,7 @@ async function loadReport(){
  rows("reportRows",list,x=>'<tr><td>'+esc(x.folio||x.id.slice(0,8))+'</td><td>'+esc(x.fecha_venta?new Date(x.fecha_venta).toLocaleString("es-MX"):"—")+'</td><td>'+esc(x.estado)+'</td><td>'+money(x.subtotal)+'</td><td>'+money(x.descuento)+'</td><td>'+money(x.total)+'</td></tr>',"No hay ventas en el periodo seleccionado.");
 }
 async function loadAll(){
- const jobs=[loadBranches(),loadBoxes(),loadWarehouses(),loadTables(),loadClients(),loadQr(),loadMetrics()];
+ const jobs=[loadBranches(),loadBoxes(),loadWarehouses(),loadTables(),loadClients(),loadQr(),loadDevices(),loadMetrics()];
  const results=await Promise.allSettled(jobs);
  const failed=results.filter(x=>x.status==="rejected");
  if(failed.length)notice("Algunas secciones no pudieron cargarse: "+failed.map(x=>x.reason?.message||"Error").join(" · "),true);
@@ -107,7 +115,7 @@ async function start(session){
  $("warehouseForm").hidden=!(state.permissions["sucursales.gestionar"]&&state.permissions["negocio.leer"]);
  $("tableForm").hidden=!(state.permissions["mesas.gestionar"]&&state.permissions["negocio.leer"]);
  $("clientForm").hidden=!state.permissions["clientes.gestionar"];
- $("qrForm").hidden=!state.permissions["qr.gestionar"];
+ $("qrForm").hidden=!state.permissions["qr.gestionar"];$("deviceForm").hidden=!state.permissions["qr.gestionar"];
  const access={"branches":state.permissions["negocio.leer"]||state.permissions["sucursales.gestionar"],"cash":state.permissions["caja.leer"]||state.permissions["caja.operar"],"warehouses":state.permissions["inventario.leer"]||state.permissions["sucursales.gestionar"],"tables":state.permissions["mesas.gestionar"]||state.permissions["pedidos.gestionar"],"clients":state.permissions["clientes.leer"]||state.permissions["clientes.gestionar"],"qr":state.permissions["qr.gestionar"],"reports":state.permissions["reportes.leer"]};
  document.querySelectorAll("[data-tab]").forEach(b=>{b.disabled=!access[b.dataset.tab];if(!access[b.dataset.tab])b.title="Tu rol no tiene acceso a esta sección.";});
  await loadAll();
@@ -123,6 +131,7 @@ $("boxForm").addEventListener("submit",async e=>{e.preventDefault();try{await re
 $("warehouseForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("sucursales.gestionar");const row={codigo:$("warehouseCode").value.trim().toUpperCase(),nombre:$("warehouseName").value.trim(),sucursal_id:$("warehouseBranch").value,descripcion:$("warehouseDescription").value.trim()||null,activo:true};const {error}=await db.from("bd_almacenes").insert(row);if(error)throw error;e.target.reset();await loadWarehouses();await loadMetrics();notice("Almacén creado. Las existencias se gestionan desde Inventario.");}catch(err){notice(err.message,true);}});
 $("tableForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("mesas.gestionar");const row={codigo:$("tableCode").value.trim().toUpperCase(),nombre:$("tableName").value.trim(),sucursal_id:$("tableBranch").value,capacidad:Number($("tableCapacity").value),estado:"disponible",activa:true};if(!Number.isInteger(row.capacidad)||row.capacidad<1)throw new Error("La capacidad debe ser un entero positivo.");const {error}=await db.from("bd_mesas").insert(row);if(error)throw error;e.target.reset();$("tableCapacity").value=4;await loadTables();await loadMetrics();notice("Mesa creada.");}catch(err){notice(err.message,true);}});
 $("clientForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("clientes.gestionar");const row={nombre:$("clientName").value.trim(),telefono:$("clientPhone").value.trim()||null,correo:$("clientEmail").value.trim()||null,direccion:$("clientAddress").value.trim()||null,activo:true};const {error}=await db.from("bd_clientes").insert(row);if(error)throw error;e.target.reset();await loadClients();notice("Cliente registrado.");}catch(err){notice(err.message,true);}});
+$("deviceForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("qr.gestionar");const row={nombre:$("deviceName").value.trim(),identificador:$("deviceIdentifier").value.trim(),tipo:$("deviceType").value,activo:true,creado_por:state.user.id};if(row.nombre.length<2||row.identificador.length<3)throw new Error("Indica nombre e identificador válido.");const {error}=await db.from("bd_dispositivos").insert(row);if(error)throw error;e.target.reset();await loadDevices();notice("Dispositivo autorizado. Puedes asociarlo a sesiones QR.");}catch(err){notice(err.message,true);}});
 $("qrForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("qr.gestionar");const row={codigo:$("qrCode").value.trim().toUpperCase(),nombre:$("qrName").value.trim(),tipo:$("qrType").value,descripcion:$("qrDescription").value.trim()||null,activo:true};const {error}=await db.from("bd_areas_qr").insert(row);if(error)throw error;e.target.reset();await loadQr();notice("Punto QR registrado. El código queda disponible para enlazarlo con su dispositivo o impresión.");}catch(err){notice(err.message,true);}});
 $("refreshReport").addEventListener("click",()=>loadReport().then(()=>notice("Reporte actualizado.")).catch(e=>notice(e.message,true)));
 $("reportTo").value=new Date().toISOString().slice(0,10);$("reportFrom").value=new Date(Date.now()-6*86400000).toISOString().slice(0,10);
