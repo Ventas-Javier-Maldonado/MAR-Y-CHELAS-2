@@ -119,6 +119,9 @@ async function start(session){
  if(error)throw error;if(!profile?.activo)throw new Error("El perfil no está activo.");
  const codes=["negocio.leer","sucursales.gestionar","caja.leer","caja.operar","inventario.leer","mesas.gestionar","pedidos.gestionar","clientes.leer","clientes.gestionar","qr.gestionar","reportes.leer"];
  await Promise.all(codes.map(async code=>{try{state.permissions[code]=await has(code);}catch(_){state.permissions[code]=false;}}));
+ // El punto de entrada operativo para cualquier perfil autorizado de caja es el POS.
+ // El parámetro stay=1 permite volver deliberadamente al Centro de operaciones.
+ if(new URLSearchParams(location.search).get("stay")!=="1"&&state.permissions["caja.leer"]&&state.permissions["caja.operar"]){location.replace("./caja.html");return;}
  $("login").hidden=true;$("app").hidden=false;
  $("branchForm").hidden=!state.permissions["sucursales.gestionar"];
  $("boxForm").hidden=!(state.permissions["caja.operar"]&&state.permissions["negocio.leer"]);
