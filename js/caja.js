@@ -32,7 +32,7 @@ async function loadWarehouse(){
 S.warehouse=null;S.warehouses=[];S.recipeIds=[];
 if(S.box?.sucursal_id){
 const {data,error}=await db.from("bd_almacenes").select("id,nombre").eq("sucursal_id",S.box.sucursal_id).eq("activo",true).order("nombre");if(error)throw error;
-S.warehouses=(data||[]).filter(x=>!/^[\\[]prueba[\\]]/i.test(x.nombre||""));
+S.warehouses=(data||[]).filter(x=>!String(x.nombre||"").toLowerCase().startsWith("[prueba]"));
 }
 if(S.warehouses.length){S.warehouse=S.warehouses[0];$("warehouseSelect").innerHTML=S.warehouses.map(x=>"<option value=\""+x.id+"\">"+esc(x.nombre)+"</option>").join("");$("warehouseSelect").value=S.warehouse.id;$("warehousePickerWrap").hidden=S.warehouses.length<2;}
 else{$("warehousePickerWrap").hidden=true;$("warehouseSelect").innerHTML="";}
