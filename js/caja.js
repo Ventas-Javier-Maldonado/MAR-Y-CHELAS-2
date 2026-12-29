@@ -29,7 +29,7 @@ async function loadWarehouse(){
 S.warehouse=null;S.recipeIds=[];
 if(S.box?.sucursal_id){
 const {data,error}=await db.from("bd_almacenes").select("id,nombre").eq("sucursal_id",S.box.sucursal_id).eq("activo",true);if(error)throw error;
-S.warehouse=(data||[]).find(x=>!/^\\[prueba\\]/i.test(x.nombre||""))||null;
+S.warehouse=(data||[]).find(x=>!/^\[prueba\]/i.test(x.nombre||""))||null;
 }
 const {data:recipes,error:recipeError}=await db.from("bd_recetas").select("articulo_final_id").eq("activa",true);if(recipeError)throw recipeError;
 S.recipeIds=(recipes||[]).map(x=>x.articulo_final_id);
