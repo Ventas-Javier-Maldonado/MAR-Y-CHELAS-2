@@ -8,7 +8,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const notify=(t,bad=false)=>{$("notice").textContent=t;$("notice").className="notice show"+(bad?" bad":"");};
 const rpc=async(n,a={})=>{const {data,error}=await db.rpc(n,a);if(error)throw error;return data;};
 async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:code})===true;}
-function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history")loadSales();}
+function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history")loadSales();}
 async function loadBoxes(){
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
 if(!S.boxes.length){$("cashSetup").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
