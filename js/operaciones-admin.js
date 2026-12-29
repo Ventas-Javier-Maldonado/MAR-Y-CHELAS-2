@@ -11,7 +11,7 @@ function notice(text,bad=false){const el=$("notice");el.textContent=text;el.clas
 function localNotice(id,text,bad=false){const el=$(id);if(!el)return;el.textContent=text;el.className="notice show"+(bad?" error":"");}
 async function has(code){if(code in state.permissions)return state.permissions[code];const {data,error}=await db.rpc("bd_tiene_permiso",{p_permiso:code});if(error)throw error;state.permissions[code]=data===true;return state.permissions[code];}
 async function requirePermission(code){if(!(await has(code)))throw new Error("Tu cuenta no tiene el permiso "+code+".");}
-function setTab(name){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".tab-panel").forEach(p=>p.hidden=p.id!=="tab-"+name);if(name==="reports")loadReport().catch(e=>notice(e.message,true));}
+function setTab(name){if(!document.getElementById("tab-"+name))name="branches";document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".tab-panel").forEach(p=>p.hidden=p.id!=="tab-"+name);if(name==="reports")loadReport().catch(e=>notice(e.message,true));}
 function rows(id,data,render,empty){$(id).innerHTML=data.length?data.map(render).join(""):'<tr><td colspan="8">'+esc(empty||"Sin registros.")+'</td></tr>';}
 function branchOptions(id){const select=$(id);select.innerHTML=state.branches.filter(x=>x.activa).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+" · "+esc(x.codigo)+'</option>').join("");if(!select.options.length)select.innerHTML='<option value="">Primero registra una sucursal</option>';}
 function metric(label,value){return '<div class="metric"><b>'+esc(value)+'</b><span class="small">'+esc(label)+'</span></div>';}
@@ -84,10 +84,13 @@ async function start(session){
  await Promise.all(codes.map(async code=>{try{state.permissions[code]=await has(code);}catch(_){state.permissions[code]=false;}}));
  $("login").hidden=true;$("app").hidden=false;
  await loadAll();
+ routeHash();
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await start(data.session);}catch(err){localNotice("loginMsg",err.message,true);}finally{b.disabled=false;}});
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.reload();});
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{setTab(b.dataset.tab);history.replaceState(null,"","#"+b.dataset.tab);}));
+function routeHash(){const name=location.hash.replace(/^#/,"");if(name)setTab(name);}
+window.addEventListener("hashchange",routeHash);
 $("branchForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("sucursales.gestionar");const row={codigo:$("branchCode").value.trim().toUpperCase(),nombre:$("branchName").value.trim(),telefono:$("branchPhone").value.trim()||null,direccion:$("branchAddress").value.trim()||null,activa:true};const {error}=await db.from("bd_sucursales").insert(row);if(error)throw error;e.target.reset();await loadBranches();await loadMetrics();notice("Sucursal creada.");}catch(err){notice(err.message,true);}});
 $("boxForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("caja.operar");const row={codigo:$("boxCode").value.trim().toUpperCase(),nombre:$("boxName").value.trim(),sucursal_id:$("boxBranch").value,activa:true};const {error}=await db.from("bd_cajas").insert(row);if(error)throw error;e.target.reset();await loadBoxes();await loadMetrics();notice("Caja creada. Los turnos se abren desde Caja y reparto.");}catch(err){notice(err.message,true);}});
 $("warehouseForm").addEventListener("submit",async e=>{e.preventDefault();try{await requirePermission("sucursales.gestionar");const row={codigo:$("warehouseCode").value.trim().toUpperCase(),nombre:$("warehouseName").value.trim(),sucursal_id:$("warehouseBranch").value,descripcion:$("warehouseDescription").value.trim()||null,activo:true};const {error}=await db.from("bd_almacenes").insert(row);if(error)throw error;e.target.reset();await loadWarehouses();await loadMetrics();notice("Almacén creado. Las existencias se gestionan desde Inventario.");}catch(err){notice(err.message,true);}});
