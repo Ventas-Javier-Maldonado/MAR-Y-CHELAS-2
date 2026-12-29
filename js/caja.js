@@ -8,7 +8,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const notify=(t,bad=false)=>{$("notice").textContent=t;$("notice").className="notice show"+(bad?" bad":"");};
 const rpc=async(n,a={})=>{const {data,error}=await db.rpc(n,a);if(error)throw error;return data;};
 async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:code})===true;}
-function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history"){loadSales();loadShiftHistory().catch(e=>notify(e.message,true));loadCashMovements().catch(e=>notify(e.message,true));}}
+function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["cash","sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="cash")loadCashDashboard().catch(e=>notify(e.message,true));if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history"){loadSales();loadShiftHistory().catch(e=>notify(e.message,true));loadCashMovements().catch(e=>notify(e.message,true));}}
 async function loadBoxes(){
 if(S.role==="mesero"){S.boxes=[];S.box=null;S.shift=null;await showWorkspace();return;}
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
@@ -30,7 +30,7 @@ const {data:branches,error:branchError}=await db.from("bd_sucursales").select("i
 const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:branches[0].id,activa:true}).select("id,codigo,nombre,activa,sucursal_id").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
 }
 async function openCash(){const fund=Number($("openingCash").value||0);if(!Number.isFinite(fund)||fund<0)throw Error("Fondo inicial no válido.");const id=await rpc("bd_abrir_caja",{p_caja_id:S.box.id,p_fondo_inicial:fund});const {data,error}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("id",id).single();if(error)throw error;S.shift=data;showWorkspace();notify("Turno abierto correctamente.");}
-async function showWorkspace(){$("openShift").hidden=!(["administrador","gerente"].includes(S.role)&&!S.shift);$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=S.role==="mesero";const strip=document.querySelector(".shift-strip");if(strip)strip.hidden=!S.shift;$("shiftName").textContent=S.box?.nombre||"Área de mesas";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadCatalog();if(S.canCharge)await loadWarehouse();if(S.role==="mesero")view("tables");}
+async function showWorkspace(){$("openShift").hidden=!(["administrador","gerente"].includes(S.role)&&!S.shift);$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=S.role==="mesero";const strip=document.querySelector(".shift-strip");if(strip)strip.hidden=!S.shift;if(S.shift)view("cash");$("shiftName").textContent=S.box?.nombre||"Área de mesas";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadCatalog();if(S.canCharge)await loadWarehouse();if(S.role==="mesero")view("tables");}
 async function loadWarehouse(){
 S.warehouse=null;S.warehouses=[];S.recipeIds=[];
 if(S.box?.sucursal_id){
@@ -101,6 +101,39 @@ async function moveAccount(){const target=$("moveTable").value;if(!target)throw 
 async function chargeAccount(){if(!S.canCharge||!S.shift)throw Error("Solo caja o administración pueden cobrar una cuenta y deben tener turno abierto.");const amount=Number(S.currentAccount?.total||0);if(amount<=0)throw Error("La cuenta no tiene saldo.");const method=prompt("Método de pago: efectivo, transferencia o tarjeta","efectivo");if(!method)return;const payment=method.trim().toLowerCase();if(!["efectivo","transferencia","tarjeta"].includes(payment))throw Error("Método de pago no válido.");const sale=await rpc("bd_cobrar_cuenta",{p_cuenta_id:S.currentAccount.id,p_pagos:[{metodo:payment,monto:amount,referencia:null}],p_almacen_id:S.warehouse?.id||null,p_sesion_caja_id:S.shift.id,p_descuento:0,p_impuestos:0});notify("Cuenta cobrada y cerrada. Venta "+sale+".");$("accountPanel").hidden=true;await loadTables();}
 async function loadOrders(){const {data,error}=await db.from("bd_pedidos").select("id,tipo,estado,subtotal,total,notas,created_at").order("created_at",{ascending:false}).limit(40);if(error)throw error;$("ordersList").innerHTML=(data||[]).length?data.map(x=>'<article class="record"><div class="record-head"><h3>Pedido '+esc(x.id.slice(0,8).toUpperCase())+' · '+esc(x.tipo)+'</h3><span class="status">'+esc(x.estado)+'</span></div><p>'+mx(x.total)+' · '+new Date(x.created_at).toLocaleString("es-MX")+'</p><p>'+esc(x.notas||"")+'</p></article>').join(""):'<div class="empty">Todavía no hay pedidos registrados.</div>';}
 async function loadSales(){let salesQuery=db.from("bd_ventas").select("id,folio,estado,total,fecha_venta,notas,sucursal_id").order("fecha_venta",{ascending:false}).limit(50);if(S.box?.sucursal_id)salesQuery=salesQuery.eq("sucursal_id",S.box.sucursal_id);const {data,error}=await salesQuery;if(error)throw error;$("salesList").innerHTML=(data||[]).length?data.map(x=>'<article class="record"><div class="record-head"><h3>Venta '+esc(x.folio||x.id.slice(0,8).toUpperCase())+'</h3><span class="status">'+esc(x.estado)+'</span></div><p>'+mx(x.total)+' · '+new Date(x.fecha_venta).toLocaleString("es-MX")+'</p><p>'+esc(x.notas||"")+'</p></article>').join(""):'<div class="empty">Todavía no hay ventas registradas.</div>';}
+async function loadCashDashboard(){
+if(!S.shift){$("cashGrandTotal").textContent=mx(0);return;}
+const {data:sales,error:se}=await db.from("bd_ventas").select("id,folio,total,estado,fecha_venta").eq("sesion_caja_id",S.shift.id).order("fecha_venta",{ascending:false});
+if(se)throw se;
+const paidSales=(sales||[]).filter(x=>x.estado==="registrada");
+const saleIds=paidSales.map(x=>x.id);
+let payments=[];
+if(saleIds.length){const p=await db.from("bd_pagos").select("venta_id,metodo,monto").in("venta_id",saleIds);if(p.error)throw p.error;payments=p.data||[];}
+const sums={efectivo:0,transferencia:0,tarjeta:0};
+payments.forEach(p=>{const method=String(p.metodo||"").toLowerCase();if(Object.prototype.hasOwnProperty.call(sums,method))sums[method]+=Number(p.monto||0);});
+const total=Object.values(sums).reduce((a,b)=>a+b,0);
+const [{count:openCount,error:oe},{data:movements,error:me}]=await Promise.all([
+db.from("bd_cuentas").select("id",{count:"exact",head:true}).eq("estado","abierta"),
+db.from("bd_movimientos_caja").select("tipo,monto,metodo_pago").eq("sesion_caja_id",S.shift.id)
+]);
+if(oe)throw oe;if(me)throw me;
+let cashIn=0,cashOut=0;
+(movements||[]).forEach(m=>{if(String(m.metodo_pago||"").toLowerCase()!=="efectivo")return;if(m.tipo==="entrada")cashIn+=Number(m.monto||0);if(m.tipo==="salida")cashOut+=Number(m.monto||0);});
+const expected=Number(S.shift.fondo_inicial||0)+sums.efectivo+cashIn-cashOut;
+$("cashGrandTotal").textContent=mx(total);
+$("cashPaidCash").textContent=mx(sums.efectivo);
+$("cashPaidTransfer").textContent=mx(sums.transferencia);
+$("cashPaidCard").textContent=mx(sums.tarjeta);
+$("cashOpeningFund").textContent=mx(S.shift.fondo_inicial);
+$("cashExpected").textContent=mx(expected);
+$("cashTransactionCount").textContent=payments.length+" transacciones";
+$("cashOpenAccounts").textContent=String(openCount||0);
+$("cashClosedOrders").textContent=String(paidSales.length);
+$("cashTransactions").textContent=String(payments.length);
+const transferRows=payments.filter(p=>String(p.metodo||"").toLowerCase()==="transferencia");
+const saleMap=new Map(paidSales.map(s=>[s.id,s]));
+$("transferRows").innerHTML=transferRows.length?transferRows.map(p=>{const sale=saleMap.get(p.venta_id);return '<article class="record"><div class="record-head"><h3>'+esc(sale?.folio||("Venta "+String(p.venta_id).slice(0,8)))+'</h3><b>'+mx(p.monto)+'</b></div><p>Transferencia · '+(sale?.fecha_venta?new Date(sale.fecha_venta).toLocaleString("es-MX"):"Fecha no disponible")+'</p></article>';}).join(""):'<div class="empty">No hay transferencias registradas en este turno.</div>';
+}
 async function loadCashMovements(){
  const panel=$("cashMovementPanel"),form=$("cashMovementForm");
  if(!await permission("caja.leer")){panel.hidden=true;return;}
@@ -165,6 +198,9 @@ async function login(e){e.preventDefault();$("loginMessage").textContent="";cons
 async function logout(){clearInterval(S.timer);await db.auth.signOut();location.reload();}
 function bind(){
 $("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));
+$("refreshCashDashboard").onclick=()=>loadCashDashboard().catch(e=>notify(e.message,true));
+$("showTransfers").onclick=()=>{const panel=$("transferDetails"),open=panel.hidden;panel.hidden=!open;$("showTransfers").setAttribute("aria-expanded",String(open));$("transferChevron").textContent=open?"⌃":"⌄";};
+$("printCashCut").onclick=()=>{loadCashDashboard().then(()=>window.print()).catch(e=>notify(e.message,true));};
 $("warehouseSelect").onchange=()=>{S.warehouse=S.warehouses.find(x=>x.id===$("warehouseSelect").value)||null;};
 $("loginForm").onsubmit=e=>login(e).catch(err=>$("loginMessage").textContent=err.message);
 $("refreshTables").onclick=()=>loadTables().catch(e=>notify(e.message,true));$("addAccountProduct").onclick=()=>addAccountItem().catch(e=>notify(e.message,true));$("moveAccount").onclick=()=>moveAccount().catch(e=>notify(e.message,true));$("accountCharge").onclick=()=>chargeAccount().catch(e=>notify(e.message,true));$("closeAccount").onclick=()=>{$("accountPanel").hidden=true;S.currentAccount=null;};$("createBox").onclick=()=>createBox().catch(e=>notify(e.message,true));$("openCash").onclick=()=>openCash().catch(e=>notify(e.message,true));$("closeCash").onclick=()=>closeCash().catch(e=>notify(e.message,true));$("logout").onclick=logout;
