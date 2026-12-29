@@ -26,7 +26,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const permissionByCode = {
     administracion:"usuarios.leer",caja:"caja.operar",catalogo:"catalogo.gestionar",clientes:"clientes.leer",
-    compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"domicilios.gestionar",
+    compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"caja.operar",
     inventario:"inventario.leer",mesas:"pedidos.gestionar",multicaja:"caja.leer",multiinventario:"inventario.leer",
     pedidos:"pedidos.gestionar",promociones:"promociones.gestionar",reportes:"reportes.leer",
     sucursales:"negocio.leer",ventas:"reportes.leer"
