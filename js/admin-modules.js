@@ -5,22 +5,22 @@
   const KEY = "sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
   const db = window.supabase.createClient(URL, KEY);
   const modules = [
-    ["administracion","Administración","Control general, configuración y permisos",null],
+    ["administracion","Administración","Control general, configuración y permisos","./operaciones-admin.html"],
     ["caja","Caja","Apertura, movimientos, cortes y cierres","./caja.html"],
     ["catalogo","Catálogo","Platillos, productos, precios y publicación","#selectorSeccion"],
-    ["clientes","Clientes","Directorio e historial de clientes",null],
+    ["clientes","Clientes","Directorio e historial de clientes","./operaciones-admin.html#clientes"],
     ["compras","Compras","Proveedores, órdenes y recepción","./inventario.html"],
-    ["qr","Control QR","Áreas, códigos y accesos por QR",null],
+    ["qr","Control QR","Áreas, códigos y accesos por QR","./operaciones-admin.html#qr"],
     ["cuentas","Cuentas","Cuentas abiertas, cargos y pagos","./caja.html"],
     ["domicilios","Domicilios","Pedidos a domicilio y seguimiento","./caja.html"],
     ["inventario","Inventario","Artículos, existencias, recetas y movimientos","./inventario.html"],
-    ["mesas","Mesas","Plano, disponibilidad y cuentas por mesa","./caja.html"],
-    ["multicaja","Multicaja","Varias cajas, responsables y cortes independientes",null],
-    ["multiinventario","Multiinventario","Varios almacenes, sucursales y traspasos",null],
+    ["mesas","Mesas","Plano, disponibilidad y cuentas por mesa","./operaciones-admin.html#tables"],
+    ["multicaja","Multicaja","Varias cajas, responsables y cortes independientes","./operaciones-admin.html#cash"],
+    ["multiinventario","Multiinventario","Varios almacenes, sucursales y traspasos","./operaciones-admin.html#warehouses"],
     ["pedidos","Pedidos","Comandas, preparación y estados","./caja.html"],
     ["promociones","Promociones","Promociones y publicación","./promociones-admin.html"],
-    ["reportes","Reportes","Indicadores, ventas, inventario y operación",null],
-    ["sucursales","Sucursales","Unidades, almacenes y configuración",null],
+    ["reportes","Reportes","Indicadores, ventas, inventario y operación","./operaciones-admin.html#reports"],
+    ["sucursales","Sucursales","Unidades, almacenes y configuración","./operaciones-admin.html#branches"],
     ["ventas","Ventas","Historial, cobros, cancelaciones y métodos de pago","./caja.html"]
   ];
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
