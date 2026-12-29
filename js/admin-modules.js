@@ -21,15 +21,15 @@
     ["promociones","Promociones","Promociones y publicación","./promociones-admin.html"],
     ["reportes","Reportes","Indicadores, ventas, inventario y operación","./operaciones-admin.html#reports"],
     ["sucursales","Sucursales","Unidades, almacenes y configuración","./operaciones-admin.html#branches"],
-    ["ventas","Ventas","Historial, cobros, cancelaciones y métodos de pago","./caja.html"]
+    ["ventas","Ventas","Historial, cobros, cancelaciones y métodos de pago","./operaciones-admin.html#reports"]
   ];
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const permissionByCode = {
-    administracion:"usuarios.leer",caja:"caja.leer",catalogo:"catalogo.leer",clientes:"clientes.leer",
-    compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"caja.leer",
+    administracion:"usuarios.leer",caja:"caja.operar",catalogo:"catalogo.gestionar",clientes:"clientes.leer",
+    compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"domicilios.gestionar",
     inventario:"inventario.leer",mesas:"mesas.gestionar",multicaja:"caja.leer",multiinventario:"inventario.leer",
     pedidos:"pedidos.gestionar",promociones:"promociones.gestionar",reportes:"reportes.leer",
-    sucursales:"negocio.leer",ventas:"ventas.leer"
+    sucursales:"negocio.leer",ventas:"reportes.leer"
   };
 
   let mounted = false;
