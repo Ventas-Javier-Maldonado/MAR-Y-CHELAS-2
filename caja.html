@@ -5,12 +5,31 @@
 <main>
 <section id="loginPanel" class="login-card"><p class="eyebrow">PUNTO DE VENTA</p><h1>Acceso de cajera</h1><p>Entra con tu cuenta autorizada de Mar y Chelas.</p><form id="loginForm"><label>Correo<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary wide">Iniciar sesión</button></form><p id="loginMessage" class="message" role="alert"></p><a href="./admin.html">Volver al administrador</a></section>
 <section id="app" hidden><div id="notice" class="notice" role="status"></div>
-<nav class="tabs" aria-label="Módulos de caja"><button id="tabSale" data-view="sale" class="active">Caja y cobro</button><button id="tabTables" data-view="tables">Mesas y cuentas</button><button id="tabOrders" data-view="orders">Pedidos</button><button id="tabDelivery" data-view="delivery">Reparto <span id="deliveryBadge" class="count" hidden>0</span></button><button id="tabHistory" data-view="history">Ventas</button></nav>
+<nav class="tabs" aria-label="Módulos de caja"><button id="tabCash" data-view="cash" class="active">Caja</button><button id="tabSale" data-view="sale">Venta directa</button><button id="tabTables" data-view="tables">Mesas y cuentas</button><button id="tabOrders" data-view="orders">Pedidos</button><button id="tabDelivery" data-view="delivery">Reparto <span id="deliveryBadge" class="count" hidden>0</span></button><button id="tabHistory" data-view="history">Ventas</button></nav>
 <section id="boxPicker" class="panel" hidden><p class="eyebrow">SELECCIÓN DE PUNTO DE COBRO</p><h2>Selecciona la caja</h2><label for="boxSelect">Caja asignada a esta operación</label><select id="boxSelect"></select><button id="selectBox" class="primary">Continuar con esta caja</button></section>
 <section id="cashSetup" class="panel" hidden><p class="eyebrow">CONFIGURACIÓN INICIAL</p><h2>Prepara la caja</h2><p>La caja nueva se asociará a la primera sucursal activa. Para administrar varias cajas por sucursal y elegir almacenes de salida, utiliza el <a href="./operaciones-admin.html#cash">Centro de operaciones</a>.</p><label>Nombre de caja<input id="boxName" value="Caja principal" maxlength="80"></label><label>Código<input id="boxCode" value="CAJA-01" maxlength="30"></label><button id="createBox" class="primary">Crear caja</button></section>
 <section id="openShift" class="panel" hidden><p class="eyebrow">INICIO DE TURNO</p><h2 id="boxTitle">Caja</h2><label>Fondo inicial (MXN)<input id="openingCash" type="number" min="0" step=".01" value="0"></label><button id="openCash" class="primary">Abrir caja</button></section>
 <section id="workspace" hidden>
-<div class="shift-strip"><div><small>CAJA ABIERTA</small><b id="shiftName">Caja principal</b></div><div><small>FONDO INICIAL</small><b id="shiftFund">$0.00</b></div><button id="closeCash" class="secondary">Cerrar turno</button></div>
+<div class="shift-strip"><div><small>CAJA ABIERTA</small><b id="shiftName">Caja principal</b></div><div><small>FONDO INICIAL</small><b id="shiftFund">$0.00</b></div><span class="shift-live">Turno en operación</span></div>
+<section id="view-cash" class="view active">
+<div class="cash-heading"><div><p class="eyebrow">CONTROL DEL TURNO</p><h2>Control de caja</h2><p class="cash-subtitle">Comandas, cobros y movimientos registrados durante este turno.</p></div><span class="cash-status"><i></i> Caja abierta</span></div>
+<div class="cash-metrics">
+<article class="cash-metric cash-total"><small>Total cobrado</small><strong id="cashGrandTotal">$0.00</strong><span id="cashTransactionCount">0 transacciones</span></article>
+<article class="cash-metric"><small>Efectivo cobrado</small><strong id="cashPaidCash">$0.00</strong><span>Ventas pagadas en efectivo</span></article>
+<article class="cash-metric"><small>Transferencias</small><strong id="cashPaidTransfer">$0.00</strong><span>Pagos recibidos por transferencia</span></article>
+<article class="cash-metric"><small>Tarjeta</small><strong id="cashPaidCard">$0.00</strong><span>Pagos con tarjeta</span></article>
+<article class="cash-metric"><small>Fondo inicial</small><strong id="cashOpeningFund">$0.00</strong><span>Dinero inicial registrado</span></article>
+<article class="cash-metric cash-expected"><small>Efectivo esperado</small><strong id="cashExpected">$0.00</strong><span>Fondo + cobros + entradas − salidas</span></article>
+</div>
+<div class="cash-columns">
+<section class="panel cash-section"><div class="section-head"><div><p class="eyebrow">ACTIVIDAD DEL TURNO</p><h2>Comandas y transacciones</h2></div><button id="refreshCashDashboard" class="secondary">Actualizar</button></div>
+<div class="cash-counts"><div><span>Cuentas abiertas</span><b id="cashOpenAccounts">0</b></div><div><span>Comandas cerradas y pagadas</span><b id="cashClosedOrders">0</b></div><div><span>Transacciones registradas</span><b id="cashTransactions">0</b></div></div>
+<button id="showTransfers" class="cash-detail-button" aria-expanded="false"><span><b>Detalle de transferencias</b><small>Consultar importe y venta relacionada de cada pago</small></span><span id="transferChevron">⌄</span></button>
+<div id="transferDetails" class="transfer-details" hidden><div id="transferRows" class="records"></div></div>
+</section>
+<section class="panel cash-section cash-actions"><p class="eyebrow">CONTROL Y CIERRE</p><h2>Operaciones de caja</h2><p>Revisa los movimientos, imprime el corte y registra el efectivo contado antes de finalizar el turno.</p><button id="printCashCut" class="primary wide">Ver e imprimir corte de caja</button><button id="closeCash" class="cash-close-button wide">Cerrar caja</button><p class="muted">El corte es una consulta del turno; cerrar caja solicita el efectivo contado y conserva el historial.</p></section>
+</div>
+</section>
 <section id="view-sale" class="view active"><div class="sale-layout"><div class="catalog"><div class="section-head"><div><p class="eyebrow">MENÚ DISPONIBLE</p><h2>Productos</h2></div><input id="search" class="search" placeholder="Buscar platillo o bebida" aria-label="Buscar productos"></div><div id="categories" class="category-row"></div><div id="products" class="products"></div></div>
 <aside class="cart panel"><div class="section-head"><div><p class="eyebrow">VENTA ACTUAL</p><h2>Cuenta</h2></div><button id="clearCart" class="ghost">Vaciar</button></div>
 <label id="warehousePickerWrap" hidden>Almacén de salida<select id="warehouseSelect"></select></label>
