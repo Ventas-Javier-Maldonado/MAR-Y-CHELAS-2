@@ -31,6 +31,7 @@
     if (!state.role) throw new Error("Esta cuenta no tiene asignado el rol de mesero.");
     if (!(await hasPermission("pedidos.gestionar"))) throw new Error("Tu cuenta no tiene permiso para registrar pedidos.");
     if (!(await hasPermission("catalogo.leer"))) throw new Error("Tu cuenta no tiene permiso para consultar el menú.");
+    if (!(await hasPermission("mesas.gestionar"))) throw new Error("Tu cuenta no tiene permiso para consultar y gestionar las mesas.");
     $("loginPanel").hidden = true;
     $("workspace").hidden = false;
     $("logout").hidden = false;
