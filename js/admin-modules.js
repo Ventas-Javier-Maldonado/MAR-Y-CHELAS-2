@@ -12,7 +12,7 @@
     ["compras","Compras","Proveedores, órdenes y recepción","./inventario.html"],
     ["qr","Control QR","Áreas, códigos y accesos por QR","./operaciones-admin.html#qr"],
     ["cuentas","Cuentas","Cuentas abiertas, cargos y pagos","./caja.html"],
-    ["domicilios","Domicilios","Pedidos a domicilio y seguimiento","./caja.html"],
+    ["domicilios","Domicilios","Gestión de entregas y seguimiento desde caja","./caja.html"],
     ["inventario","Inventario","Artículos, existencias, recetas y movimientos","./inventario.html"],
     ["mesas","Mesas","Plano, disponibilidad y cuentas por mesa","./operaciones-admin.html#tables"],
     ["multicaja","Multicaja","Varias cajas, responsables y cortes independientes","./operaciones-admin.html#cash"],
@@ -26,7 +26,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const permissionByCode = {
     administracion:"usuarios.leer",caja:"caja.leer",catalogo:"catalogo.leer",clientes:"clientes.leer",
-    compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"domicilios.gestionar",
+    compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"caja.leer",
     inventario:"inventario.leer",mesas:"mesas.gestionar",multicaja:"caja.leer",multiinventario:"inventario.leer",
     pedidos:"pedidos.gestionar",promociones:"promociones.gestionar",reportes:"reportes.leer",
     sucursales:"negocio.leer",ventas:"ventas.leer"
