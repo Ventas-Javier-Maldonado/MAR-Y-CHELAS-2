@@ -279,6 +279,76 @@
     }
   }
 
+
+  async function cargarPromociones() {
+    const contenedor = document.getElementById("promosMenu");
+    if (!contenedor || !cliente) return;
+
+    try {
+      const { data, error } = await cliente
+        .from("bd_promociones")
+        .select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,imagen_path")
+        .eq("activa", true)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      if (!Array.isArray(data) || !data.length) {
+        contenedor.innerHTML = '<article class="promo-menu-card"><div class="promo-menu-contenido">Por el momento no hay promociones vigentes.</div></article>';
+        return;
+      }
+
+      contenedor.replaceChildren();
+      data.forEach(function (promo) {
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "promo-menu-card";
+
+        if (promo.imagen_path) {
+          const foto = document.createElement("img");
+          foto.src = cliente.storage.from("bd-publico").getPublicUrl(promo.imagen_path).data.publicUrl;
+          foto.alt = "Fotografía de " + (promo.nombre || "promoción");
+          foto.loading = "lazy";
+          foto.onerror = function () { foto.remove(); };
+          tarjeta.appendChild(foto);
+        }
+
+        const contenido = document.createElement("div");
+        contenido.className = "promo-menu-contenido";
+
+        const beneficio = document.createElement("span");
+        beneficio.className = "promo-menu-beneficio";
+        beneficio.textContent = promo.tipo_descuento === "porcentaje"
+          ? Number(promo.valor) + "% DE DESCUENTO"
+          : promo.tipo_descuento === "monto"
+            ? "$" + Number(promo.valor).toLocaleString("es-MX") + " DE DESCUENTO"
+            : "PRECIO PROMOCIONAL $" + Number(promo.valor).toLocaleString("es-MX");
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = promo.nombre || "Promoción";
+
+        const descripcion = document.createElement("p");
+        descripcion.textContent = promo.descripcion || "Pregunta por esta promoción al realizar tu pedido.";
+
+        const vigencia = document.createElement("small");
+        vigencia.className = "promo-menu-vigencia";
+        const formato = valor => valor
+          ? new Date(valor).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
+          : "Sin límite";
+        vigencia.textContent = "Vigencia: " + formato(promo.inicia_at) + " — " + formato(promo.termina_at);
+
+        contenido.append(beneficio, titulo, descripcion, vigencia);
+        tarjeta.appendChild(contenido);
+        contenedor.appendChild(tarjeta);
+      });
+    } catch (error) {
+      console.error("Mar y Chelas: no se pudieron cargar las promociones.", error);
+      contenedor.innerHTML = '<article class="promo-menu-card"><div class="promo-menu-contenido">No fue posible consultar las promociones. Intenta actualizar el menú.</div></article>';
+    }
+  }
+
   window.marYChelasRecargarCatalogo = cargarCatalogo;
-  document.addEventListener("DOMContentLoaded", cargarCatalogo);
+  document.addEventListener("DOMContentLoaded", function () {
+    cargarCatalogo();
+    cargarPromociones();
+  });
 })();
