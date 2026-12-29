@@ -2,7 +2,7 @@ name: Generar APK Android
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/caja-chat-reparto]
     paths:
       - 'index.html'
       - 'admin.html'
@@ -42,6 +42,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Validar sintaxis JavaScript
+        run: |
+          node --check js/admin.js
+          node --check js/admin-modules.js
+          node --check js/operaciones-admin.js
+          node --check js/inventario.js
+          node --check js/caja.js
 
       - name: Instalar dependencias
         run: npm install
