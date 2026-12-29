@@ -196,7 +196,15 @@
         const contenedor = seccion.querySelector(".bebidas-grid");
         if (!contenedor) return;
         const fragmento = document.createDocumentFragment();
-        productos.forEach(producto => fragmento.appendChild(crearFilaSimple(producto)));
+
+        productos.forEach(function (producto) {
+          if (id === "extras") {
+            fragmento.appendChild(crearTarjeta(producto));
+          } else {
+            fragmento.appendChild(crearFilaSimple(producto));
+          }
+        });
+
         contenedor.replaceChildren(fragmento);
         return;
       }
