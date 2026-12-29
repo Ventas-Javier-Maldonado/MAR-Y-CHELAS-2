@@ -67,3 +67,6 @@ main{max-width:1500px}
 .quick-accounts{background:#06452f;color:#fff;border-color:#06452f}
 @media(max-width:540px){.quick-actions{right:10px;bottom:10px;left:10px;justify-content:center;gap:7px;padding:7px;border-radius:17px}.quick-action{width:calc((100vw - 64px)/3);max-width:112px;height:68px;font-size:10px}.quick-icon{width:27px;height:27px}.quick-icon svg{width:24px;height:24px}main{padding-bottom:112px}}
 @media print{.quick-actions{display:none!important}}
+
+.quick-actions[hidden]{display:none!important}
+.quick-logo{width:30px;height:30px;object-fit:contain;border-radius:8px;display:block}
