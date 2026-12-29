@@ -35,6 +35,7 @@ small{color:var(--gris)}
 <form id="form">
 <label>Nombre de la promoción</label><input id="nombre" maxlength="120" required>
 <label>Descripción y condiciones</label><textarea id="descripcion" maxlength="500"></textarea>
+<label>Fotografía de la promoción</label><input id="fotoPromocion" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><div id="fotoPromocionPreview" class="card" style="display:none"><img id="fotoPromocionImg" alt="Vista previa de la promoción" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px"></div><small>Selecciona una imagen JPG, PNG, WEBP o AVIF de máximo 8 MB.</small>
 <label>Tipo de beneficio</label><select id="tipo"><option value="porcentaje">Descuento porcentual</option><option value="monto">Descuento en pesos</option><option value="precio_fijo">Precio fijo promocional</option></select>
 <label>Valor</label><input id="valor" type="number" min="0" step="0.01" required>
 <label>Inicio de vigencia (opcional)</label><input id="inicio" type="datetime-local">
@@ -52,6 +53,7 @@ small{color:var(--gris)}
 "use strict";
 const db=window.supabase.createClient("https://cjsiycrqhzfydrfdznyb.supabase.co","sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y");
 let user=null;
+let fotoPromocion=null;
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function say(t,bad){$("msg").textContent=t;$("msg").style.display="block";$("msg").style.background=bad?"#fde2e2":"#e5f3e9";}
@@ -70,9 +72,9 @@ async function loadArticles(){
  $("articulos").innerHTML=data.length?data.map(a=>'<label style="display:flex;gap:8px;align-items:center;font-weight:normal"><input style="width:auto" type="checkbox" name="art" value="'+esc(a.id)+'">'+esc(a.nombre)+'</label>').join(""):"No hay platillos disponibles.";
 }
 async function loadPromos(){
- const {data,error}=await db.from("bd_promociones").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,activa,created_at,bfd_sync_status,bfd_sync_error").order("created_at",{ascending:false});
+ const {data,error}=await db.from("bd_promociones").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,activa,imagen_path,created_at,bfd_sync_status,bfd_sync_error").order("created_at",{ascending:false});
  if(error)throw error;
- $("lista").innerHTML=data.length?data.map(p=>'<article class="card"><b>'+esc(p.nombre)+'</b><p>'+esc(benefit(p))+'</p><p>'+esc(p.descripcion||"Sin descripción")+'</p><small>'+esc(date(p.inicia_at))+' — '+esc(date(p.termina_at))+' · '+(p.activa?"ACTIVA":"INACTIVA")+'</small><br><button class="'+(p.activa?"danger":"")+'" data-id="'+esc(p.id)+'" data-active="'+p.activa+'">'+(p.activa?"Desactivar":"Activar")+'</button></article>').join(""):"Todavía no hay promociones.";
+ $("lista").innerHTML=data.length?data.map(p=>'<article class="card">'+(p.imagen_path?'<img src="'+esc(db.storage.from("bd-publico").getPublicUrl(p.imagen_path).data.publicUrl)+'" alt="Fotografía de '+esc(p.nombre)+'" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:10px">':'')+'<b>'+esc(p.nombre)+'</b><p>'+esc(benefit(p))+'</p><p>'+esc(p.descripcion||"Sin descripción")+'</p><small>'+esc(date(p.inicia_at))+' — '+esc(date(p.termina_at))+' · '+(p.activa?"ACTIVA":"INACTIVA")+'</small><br><button class="'+(p.activa?"danger":"")+'" data-id="'+esc(p.id)+'" data-active="'+p.activa+'">'+(p.activa?"Desactivar":"Activar")+'</button></article>').join(""):"Todavía no hay promociones.";
  document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{const active=b.dataset.active!=="true";const {error}=await db.from("bd_promociones").update({activa:active}).eq("id",b.dataset.id);if(error)throw error;const synced=await syncPromotion(b.dataset.id);await loadPromos();say(active?"Promoción activada y sincronizada con Barrio Food.":"Promoción desactivada también en Barrio Food.");if(active&&synced.notification_queued)whatsappNotice("🔥 ¡NUEVA PROMOCIÓN PUBLICADA! Un restaurante acaba de lanzar una oferta.");}catch(e){say("El cambio local se guardó, pero la sincronización requiere reintento: "+e.message,true);await loadPromos();}finally{b.disabled=false;}}));
  document.querySelectorAll("[data-sync]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await syncPromotion(b.dataset.sync);await loadPromos();say("Promoción sincronizada con Barrio Food Digital.");}catch(e){say(e.message,true);}finally{b.disabled=false;}}));
 }
@@ -95,6 +97,7 @@ $("loginBtn").addEventListener("click",async()=>{
  catch(e){say(e.message,true);}
  finally{$("loginBtn").disabled=false;}
 });
+$("fotoPromocion").addEventListener("change",()=>{const file=$("fotoPromocion").files?.[0]||null;if(!file){fotoPromocion=null;$("fotoPromocionPreview").style.display="none";return;}if(!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)||file.size>8*1024*1024){say("Selecciona JPG, PNG, WEBP o AVIF de máximo 8 MB.",true);$("fotoPromocion").value="";fotoPromocion=null;$("fotoPromocionPreview").style.display="none";return;}fotoPromocion=file;$("fotoPromocionImg").src=URL.createObjectURL(file);$("fotoPromocionPreview").style.display="block";});
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();$("publicar").disabled=true;
  try{
@@ -104,11 +107,13 @@ $("form").addEventListener("submit",async e=>{
   const inicia_at=$("inicio").value?new Date($("inicio").value).toISOString():null;
   const termina_at=$("fin").value?new Date($("fin").value).toISOString():null;
   if(inicia_at&&termina_at&&new Date(termina_at)<=new Date(inicia_at))throw new Error("La fecha final debe ser posterior a la inicial.");
-  const {data:p,error}=await db.from("bd_promociones").insert({nombre,descripcion:$("descripcion").value.trim()||null,tipo_descuento,valor,inicia_at,termina_at,activa:true}).select("id").single();
+  let imagen_path=null;
+  if(fotoPromocion){const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"})[fotoPromocion.type];imagen_path="promociones/"+crypto.randomUUID()+"."+ext;const {error:uploadError}=await db.storage.from("bd-publico").upload(imagen_path,fotoPromocion,{contentType:fotoPromocion.type,upsert:false});if(uploadError)throw new Error("No se pudo subir la fotografía: "+uploadError.message);}
+  const {data:p,error}=await db.from("bd_promociones").insert({nombre,descripcion:$("descripcion").value.trim()||null,tipo_descuento,valor,inicia_at,termina_at,activa:true,imagen_path}).select("id").single();
   if(error)throw error;
   const ids=Array.from(document.querySelectorAll('input[name="art"]:checked')).map(x=>x.value);
   if(ids.length){const {error:linkError}=await db.from("bd_promocion_articulos").insert(ids.map(articulo_id=>({promocion_id:p.id,articulo_id})));if(linkError)throw new Error("Promoción creada, pero falló la asociación de platillos: "+linkError.message);}
-  $("form").reset();await Promise.all([loadPromos(),loadNotifications()]);
+  $("form").reset();fotoPromocion=null;$("fotoPromocionPreview").style.display="none";await Promise.all([loadPromos(),loadNotifications()]);
   try{
    const synced=await syncPromotion(p.id);
    await loadPromos();
