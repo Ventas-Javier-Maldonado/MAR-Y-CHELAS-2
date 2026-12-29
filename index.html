@@ -1481,7 +1481,12 @@ function enviarPedidoMenu(abrirWhatsAppDespues=false){
 
   if(tipoPedido === "restaurante"){
     mensaje += "Entrega: RESTAURANTE\n";
-    mensaje += "Mesa: " + numeroMesa + "\n";
+    const areaQr = document.documentElement.dataset.qrArea || "";
+    if(areaQr === "barra"){
+      mensaje += "Área: BARRA\\n";
+    }else{
+      mensaje += "Mesa: " + numeroMesa + "\\n";
+    }
   }
 
   if(tipoPedido === "recoger"){
@@ -1613,6 +1618,58 @@ function alternarMusica(){
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/app.js"></script>
+
+
+<!-- CONTEXTO QR: MESA, BARRA Y PARA LLEVAR -->
+<script>
+(function(){
+  function aplicarContextoQR(){
+    const params = new URLSearchParams(window.location.search);
+    const mesa = (params.get("mesa") || "").trim();
+    const area = (params.get("area") || "").trim().toLowerCase();
+    const inputMesa = document.getElementById("numeroMesa");
+    let texto = "";
+
+    if(mesa){
+      document.documentElement.dataset.qrArea = "mesa";
+      if(typeof seleccionarTipo === "function") seleccionarTipo("restaurante");
+      if(inputMesa){
+        inputMesa.value = mesa;
+        inputMesa.readOnly = true;
+      }
+      texto = "Estás consultando el menú desde " + (mesa.toLowerCase().startsWith("mesa") ? mesa : "Mesa " + mesa);
+    }else if(area === "barra"){
+      document.documentElement.dataset.qrArea = "barra";
+      if(typeof seleccionarTipo === "function") seleccionarTipo("restaurante");
+      if(inputMesa){
+        inputMesa.value = "Barra";
+        inputMesa.readOnly = true;
+      }
+      texto = "Pedido identificado desde BARRA";
+    }else if(area === "para-llevar"){
+      document.documentElement.dataset.qrArea = "para-llevar";
+      if(typeof seleccionarTipo === "function") seleccionarTipo("recoger");
+      texto = "Pedido identificado como PARA LLEVAR";
+    }
+
+    if(texto){
+      const header = document.querySelector(".menu-header");
+      const aviso = document.createElement("div");
+      aviso.textContent = texto;
+      aviso.setAttribute("role","status");
+      aviso.style.cssText = "padding:9px 14px;background:#d8c52b;color:#10251b;text-align:center;font-weight:800;font-size:13px;";
+      if(header) header.appendChild(aviso);
+      else document.body.insertBefore(aviso, document.body.firstChild);
+    }
+  }
+
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded",aplicarContextoQR,{once:true});
+  }else{
+    aplicarContextoQR();
+  }
+})();
+</script>
 
 </body>
 </html>
