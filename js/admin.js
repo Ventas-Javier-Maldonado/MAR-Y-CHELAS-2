@@ -6,7 +6,29 @@
 
 const SUPABASE_URL = "https://cjsiycrqhzfydrfdznyb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
-const clienteAdmin = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// La autenticación debe procesar enlaces de invitación y recuperación al volver desde el correo.
+const parametrosHashIniciales = new URLSearchParams(location.hash.replace(/^#/, ""));
+const parametrosQueryIniciales = new URLSearchParams(location.search);
+const tipoEnlaceInicial = parametrosHashIniciales.get("type") || parametrosQueryIniciales.get("type") || "";
+const errorAuthInicial = parametrosetrosAuthError();
+
+function parametrosetrosAuthError() {
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(location.search);
+  return {
+    code: hash.get("error") || query.get("error") || "",
+    description: hash.get("error_description") || query.get("error_description") || ""
+  };
+}
+
+const clienteAdmin = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+    flowType: "implicit"
+  }
+});
 
 const nombresSecciones = {
   entradas:"Entradas",
@@ -398,6 +420,14 @@ async function verificarPermiso() {
 
 async function abrirAdministrador(session) {
   usuarioActual = session.user;
+  const { data: p, error: pe } = await clienteAdmin.from("bd_perfiles").select("activo").eq("id", usuarioActual.id).maybeSingle();
+  if (pe) throw pe;
+  if (!p?.activo) throw new Error("Tu perfil está inactivo.");
+  const { data: ur, error: ue } = await clienteAdmin.from("bd_usuario_roles").select("rol_id").eq("usuario_id", usuarioActual.id).eq("activo", true);
+  if (ue) throw ue;
+  const { data: rr, error: re } = await clienteAdmin.from("bd_roles").select("codigo").in("id", (ur || []).map(x => x.rol_id));
+  if (re) throw re;
+  if ((rr || []).some(x => ["mesero","cajera"].includes(x.codigo))) { location.replace("./caja.html"); return; }
 
   const { data: perfil, error: perfilError } = await clienteAdmin
     .from("bd_perfiles")
@@ -409,7 +439,7 @@ async function abrirAdministrador(session) {
 
   let autorizado = await verificarPermiso();
 
-  if (
+  if (false &&
     autorizado !== true &&
     (usuarioActual.email || "").toLowerCase() === "ventas.rodrigomaldonado@gmail.com"
   ) {
@@ -429,7 +459,11 @@ async function abrirAdministrador(session) {
 
   const { data: puedeInvitar, error: errorInvitar } = await clienteAdmin.rpc("bd_tiene_permiso", { p_permiso:"usuarios.gestionar" });
   if (errorInvitar) throw errorInvitar;
-  $("usuariosPanel").style.display = puedeInvitar === true ? "block" : "none";
+  const {data:puedeLeerPersonal,error:errorLeerPersonal}=await clienteAdmin.rpc("bd_tiene_permiso",{p_permiso:"usuarios.leer"});
+  if(errorLeerPersonal)throw errorLeerPersonal;
+  $("usuariosPanel").style.display = (puedeInvitar || puedeLeerPersonal) ? "block" : "none";
+  $("invitarForm").style.display = puedeInvitar ? "block" : "none";
+  if ($("usuariosPanel").style.display === "block") await cargarPersonal();
   $("rolPropietario").hidden = (usuarioActual.email || "").toLowerCase() !== "ventas.rodrigomaldonado@gmail.com";
 
   $("loginPanel").style.display = "none";
@@ -477,14 +511,27 @@ async function guardarNuevaPassword(event) {
   const boton = $("btnGuardarPassword");
   boton.disabled = true;
   try {
-    const { data, error } = await clienteAdmin.auth.updateUser({ password });
+    const { error } = await clienteAdmin.auth.updateUser({ password });
     if (error) throw error;
-    $("passwordPanel").style.display = "none";
+
+    // La contraseña ya quedó guardada; se limpia el token del navegador después del cambio.
     history.replaceState({}, document.title, location.pathname + location.search);
-    const { data: sesion } = await clienteAdmin.auth.getSession();
-    if (!sesion.session) throw new Error("La sesión expiró. Inicia sesión con tu nueva contraseña.");
-    await abrirAdministrador(sesion.session);
-    mensaje("Contraseña configurada correctamente.");
+    const { data: sesion, error: errorSesion } = await clienteAdmin.auth.getSession();
+    if (errorSesion) throw errorSesion;
+    if (!sesion.session) {
+      $("passwordPanel").style.display = "none";
+      $("loginPanel").style.display = "block";
+      throw new Error("La contraseña se guardó. Ahora inicia sesión con tu correo y la nueva contraseña.");
+    }
+
+    $("passwordPanel").style.display = "none";
+    try {
+      await abrirAdministrador(sesion.session);
+      mensaje("Contraseña configurada correctamente. Tu acceso ya está listo.");
+    } catch (errorAcceso) {
+      console.error(errorAcceso);
+      mensaje("La contraseña se guardó, pero no se pudo abrir el administrador: " + (errorAcceso.message || "verifica tu acceso con el administrador."), "error");
+    }
   } catch (error) {
     console.error(error);
     mensaje(error.message || "No se pudo guardar la contraseña.", "error");
@@ -520,6 +567,58 @@ async function cerrarSesion() {
   $("loginPassword").value = "";
   $("estadoSesion").textContent = "";
   mensaje("Sesión cerrada.");
+}
+
+async function cargarPersonal() {
+  const lista=$("personalLista");
+  const aviso=$("personalMensaje");
+  try {
+    const {data:puedeLeer,error:errorLeer}=await clienteAdmin.rpc("bd_tiene_permiso",{p_permiso:"usuarios.leer"});
+    if(errorLeer)throw errorLeer;
+    const {data:puedeGestionar,error:errorGestionar}=await clienteAdmin.rpc("bd_tiene_permiso",{p_permiso:"usuarios.gestionar"});
+    if(errorGestionar)throw errorGestionar;
+    if(!puedeLeer){lista.textContent="Tu cuenta no tiene permiso para consultar el personal.";return;}
+    const [perfiles,roles,asignaciones]=await Promise.all([
+      clienteAdmin.from("bd_perfiles").select("id,nombre,email,activo").order("nombre"),
+      clienteAdmin.from("bd_roles").select("id,codigo,nombre").order("nombre"),
+      clienteAdmin.from("bd_usuario_roles").select("usuario_id,rol_id,activo").eq("activo",true)
+    ]);
+    for(const r of [perfiles,roles,asignaciones])if(r.error)throw r.error;
+    const roleById=new Map((roles.data||[]).map(x=>[x.id,x]));
+    const opciones=(roles.data||[]).filter(x=>!["administrador","propietario"].includes(x.codigo));
+    lista.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:620px;"><thead><tr><th style="text-align:left;padding:9px;">Personal</th><th style="text-align:left;padding:9px;">Roles</th><th style="text-align:left;padding:9px;">Estado</th><th style="text-align:left;padding:9px;">Administrar</th></tr></thead><tbody>'+
+      (perfiles.data||[]).map(p=>{
+        const asignados=(asignaciones.data||[]).filter(a=>a.usuario_id===p.id).map(a=>roleById.get(a.rol_id)).filter(Boolean);
+        const roleText=asignados.map(x=>escapar(x.nombre)+(puedeGestionar&&p.id!==usuarioActual.id&&!["administrador","propietario"].includes(x.codigo)?' <button type="button" data-quitar-rol="'+p.id+'" data-codigo-rol="'+escapar(x.codigo)+'" style="padding:4px 7px;margin:2px;background:#a52a22;color:white;">Quitar</button>':"")).join(" ")||"Sin rol activo";
+        const select=puedeGestionar?'<select data-rol-usuario="'+p.id+'" style="max-width:190px;padding:8px;">'+opciones.map(x=>'<option value="'+escapar(x.codigo)+'">'+escapar(x.nombre)+'</option>').join("")+'</select>':'';
+        const actions=puedeGestionar&&p.id!==usuarioActual.id?'<button type="button" data-asignar-rol="'+p.id+'" style="padding:8px 10px;">Asignar rol</button> <button type="button" data-estado-usuario="'+p.id+'" data-activo="'+p.activo+'" style="padding:8px 10px;background:'+(p.activo?"#a52a22":"#0b6847")+';color:white;">'+(p.activo?"Desactivar":"Reactivar")+'</button>':'';
+        return '<tr style="border-top:1px solid #dce5df;"><td style="padding:9px;">'+escapar(p.nombre||"Sin nombre")+'<small style="display:block;color:#647067;">'+escapar(p.email||"")+'</small></td><td style="padding:9px;">'+roleText+'</td><td style="padding:9px;">'+(p.activo?"Activo":"Inactivo")+'</td><td style="padding:9px;"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">'+select+actions+'</div></td></tr>';
+      }).join("")+'</tbody></table>';
+    lista.querySelectorAll("[data-asignar-rol]").forEach(b=>b.addEventListener("click",async()=>{
+      b.disabled=true;
+      try{const id=b.dataset.asignarRol,select=lista.querySelector('[data-rol-usuario="'+id+'"]');const {error}=await clienteAdmin.rpc("bd_asignar_rol",{p_usuario_id:id,p_codigo_rol:select.value});if(error)throw error;aviso.textContent="Rol asignado correctamente.";aviso.className="mensaje activo ok";await cargarPersonal();}
+      catch(e){aviso.textContent=e.message;aviso.className="mensaje activo error";}
+      finally{b.disabled=false;}
+    }));
+    lista.querySelectorAll("[data-quitar-rol]").forEach(b=>b.addEventListener("click",async()=>{
+      if(!confirm("¿Retirar este rol a la persona seleccionada?"))return;
+      b.disabled=true;
+      try{const {error}=await clienteAdmin.rpc("bd_quitar_rol",{p_usuario_id:b.dataset.quitarRol,p_codigo_rol:b.dataset.codigoRol});if(error)throw error;aviso.textContent="Rol retirado correctamente.";aviso.className="mensaje activo ok";await cargarPersonal();}
+      catch(e){aviso.textContent=e.message;aviso.className="mensaje activo error";}
+      finally{b.disabled=false;}
+    }));
+    lista.querySelectorAll("[data-estado-usuario]").forEach(b=>b.addEventListener("click",async()=>{
+      const activo=b.dataset.activo!=="true";
+      if(!confirm(activo?"¿Reactivar este perfil?":"¿Desactivar este perfil?"))return;
+      b.disabled=true;
+      try{const {error}=await clienteAdmin.rpc("bd_cambiar_estado_usuario",{p_usuario_id:b.dataset.estadoUsuario,p_activo:!activo});if(error)throw error;aviso.textContent="Estado del perfil actualizado.";aviso.className="mensaje activo ok";await cargarPersonal();}
+      catch(e){aviso.textContent=e.message;aviso.className="mensaje activo error";}
+      finally{b.disabled=false;}
+    }));
+  } catch(error) {
+    console.error(error);
+    lista.textContent="No se pudo cargar el personal: "+(error.message||"error de consulta");
+  }
 }
 
 async function invitarPersonal(event) {
@@ -593,26 +692,84 @@ async function iniciar() {
     });
   });
 
-  const { data, error } = await clienteAdmin.auth.getSession();
-  if (error) console.error(error);
+  // Escuchar primero los eventos de Auth: PASSWORD_RECOVERY y SIGNED_IN pueden
+  // llegar al completar la validación del enlace que abrió el correo.
+  let eventoDeRecuperacion = false;
+  clienteAdmin.auth.onAuthStateChange((evento, session) => {
+    if (evento === "PASSWORD_RECOVERY") eventoDeRecuperacion = true;
+    const esEnlaceDeAcceso = tipoEnlaceInicial === "invite" ||
+      tipoEnlaceInicial === "recovery" ||
+      eventoDeRecuperacion;
 
-  if (data.session) {
-    const tipoEnlace = new URLSearchParams(location.hash.replace(/^#/, "")).get("type");
-    if (tipoEnlace === "invite" || tipoEnlace === "recovery") {
+    if (session && esEnlaceDeAcceso) {
       $("loginPanel").style.display = "none";
+      $("panelAdmin").style.display = "none";
       $("passwordPanel").style.display = "block";
-      return;
+      $("mensajePassword").className = "mensaje";
     }
+  });
 
+  if (errorAuthInicial.code || errorAuthInicial.description) {
+    $("loginPanel").style.display = "block";
+    mensaje(
+      "El enlace no pudo validarse o ya venció. Solicita una nueva invitación o recuperación. " +
+      decodeURIComponent(errorAuthInicial.description.replace(/\\+/g, " ")),
+      "error"
+    );
+    return;
+  }
+
+  let resultadoSesion;
+  try {
+    // getSession espera a que Supabase termine la detección del callback en la URL.
+    resultadoSesion = await clienteAdmin.auth.getSession();
+  } catch (errorSesion) {
+    console.error(errorSesion);
+    mensaje("No se pudo procesar el enlace de acceso. Vuelve a abrirlo desde el correo en el navegador.", "error");
+    return;
+  }
+
+  if (resultadoSesion.error) {
+    console.error(resultadoSesion.error);
+    mensaje("No se pudo validar la sesión del enlace: " + resultadoSesion.error.message, "error");
+    return;
+  }
+
+  const session = resultadoSesion.data.session;
+  const esEnlaceDeAcceso = tipoEnlaceInicial === "invite" ||
+    tipoEnlaceInicial === "recovery" ||
+    eventoDeRecuperacion;
+
+  if (session && esEnlaceDeAcceso) {
+    $("loginPanel").style.display = "none";
+    $("panelAdmin").style.display = "none";
+    $("passwordPanel").style.display = "block";
+    return;
+  }
+
+  if (session) {
     try {
-      await abrirAdministrador(data.session);
+      await abrirAdministrador(session);
     } catch (errorSesion) {
       console.error(errorSesion);
       mensaje(errorSesion.message || "No se pudo validar la sesión.", "error");
       await clienteAdmin.auth.signOut();
       $("loginPanel").style.display = "block";
     }
+    return;
   }
+
+  // Si el navegador abrió la página pero no conservó la sesión, no mostrar un
+  // formulario de contraseña que no podría guardarse. Explicar cómo reintentar.
+  if (esEnlaceDeAcceso) {
+    $("loginPanel").style.display = "none";
+    $("passwordPanel").style.display = "block";
+    $("btnGuardarPassword").disabled = true;
+    mensaje("El enlace llegó al administrador, pero el navegador no conservó la sesión segura. Abre el enlace original en Chrome (no dentro de la vista previa del correo) y vuelve a intentarlo.", "error");
+    return;
+  }
+
+  $("loginPanel").style.display = "block";
 }
 
 document.addEventListener("DOMContentLoaded", iniciar);

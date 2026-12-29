@@ -2,11 +2,14 @@ name: Generar APK Android
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/caja-chat-reparto]
     paths:
       - 'index.html'
       - 'admin.html'
       - 'inventario.html'
+      - 'caja.html'
+      - 'operaciones-admin.html'
+      - 'caja.css'
       - 'promociones-admin.html'
       - 'promociones-publicas.html'
       - 'js/**'
@@ -15,6 +18,7 @@ on:
       - 'icons/**'
       - 'music/**'
       - 'manifest.webmanifest'
+      - 'service-worker.js'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/android-apk.yml'
@@ -40,13 +44,21 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Validar sintaxis JavaScript
+        run: |
+          node --check js/admin.js
+          node --check js/admin-modules.js
+          node --check js/operaciones-admin.js
+          node --check js/inventario.js
+          node --check js/caja.js
+
       - name: Instalar dependencias
         run: npm install
 
       - name: Preparar archivos web
         run: |
           mkdir -p www assets
-          cp index.html admin.html inventario.html promociones-admin.html promociones-publicas.html manifest.webmanifest service-worker.js www/
+          cp index.html admin.html inventario.html caja.html operaciones-admin.html caja.css promociones-admin.html promociones-publicas.html manifest.webmanifest service-worker.js www/
           cp -R data js images music www/
           cp -R icons www/
           cp icons/icon-512.png assets/icon.png

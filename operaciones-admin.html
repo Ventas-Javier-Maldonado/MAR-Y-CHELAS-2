@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06452f">
+<title>Centro de operaciones | Mar y Chelas 2</title>
+<style>
+:root{--green:#06452f;--green2:#0b6847;--cream:#fff7e6;--yellow:#d8c52b;--ink:#17221b;--muted:#647067;--line:#dce5df;--red:#a52a22}
+*{box-sizing:border-box}
+body{margin:0;background:#eef2ed;color:var(--ink);font:15px Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,var(--green),#123f30);color:white;padding:20px max(3%,calc((100% - 1240px)/2));display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font: bold 26px Georgia,serif;margin:0}
+header p{margin:5px 0 0;color:#dbe9df;font-size:13px}
+header nav{display:flex;gap:8px;flex-wrap:wrap}
+header a,header button{border:0;border-radius:9px;padding:10px 13px;background:#ffffff20;color:white;text-decoration:none;font-weight:bold;cursor:pointer}
+main{width:min(1240px,94%);margin:22px auto 55px}
+#login{max-width:480px;margin:40px auto;background:var(--cream);padding:24px;border-radius:16px}
+.panel{background:var(--cream);padding:20px;border-radius:16px;margin-bottom:16px;box-shadow:0 6px 22px #12251a0c}
+h2{font: bold 21px Georgia,serif;color:var(--green);margin:0 0 14px}
+h3{font-size:16px;color:var(--green);margin:0 0 10px}
+p{line-height:1.5}
+label{display:block;color:var(--green);font-weight:bold;font-size:13px;margin:0 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #b9c8bd;border-radius:9px;background:white;font:inherit;min-width:0}
+textarea{min-height:76px}
+button,.btn{border:0;border-radius:9px;padding:11px 14px;background:var(--green);color:white;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary,.btn.secondary{background:var(--yellow);color:#151515}
+button.muted{background:#e1e8e2;color:#24342a}
+button.danger{background:var(--red);color:white}
+button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.form-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:12px}
+.form-actions button{min-height:42px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;margin-bottom:4px}
+.tabs button{white-space:nowrap;background:#dfe8e1;color:#244033}
+.tabs button.active{background:var(--green);color:white}
+.tab-panel[hidden]{display:none}
+.notice{display:none;padding:12px 14px;border-radius:10px;background:#e1f3e8;color:#155c35;margin:0 0 14px;line-height:1.5}
+.notice.show{display:block}.notice.error{background:#fde5e3;color:#8a211c}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--green);white-space:nowrap}
+.small{font-size:12px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:15px}
+.metric{background:white;border:1px solid var(--line);border-radius:12px;padding:14px}
+.metric b{display:block;font-size:23px;color:var(--green);margin-bottom:4px}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.row-actions button{padding:7px 9px;font-size:12px}
+.empty{padding:18px;text-align:center;color:var(--muted);background:white;border-radius:10px}
+@media(max-width:600px){header h1{font-size:22px}.panel{padding:15px}.tabs{margin-right:-3vw}.form-actions button{width:100%}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Centro de operaciones</h1><p>MAR Y CHELAS 2 · Administración de sucursales, cajas, almacenes y operación</p></div>
+ <nav><a href="./admin.html">← Administrador</a><a href="./caja.html">Caja y reparto</a><a href="./inventario.html">Inventario</a><button id="logout" type="button">Cerrar sesión</button></nav>
+</header>
+<main>
+<section id="login" class="panel" hidden>
+ <h2>Acceso administrativo</h2><div id="loginMsg" class="notice"></div>
+ <form id="loginForm"><div style="margin-bottom:12px"><label>Correo</label><input id="email" type="email" required autocomplete="username"></div><div style="margin-bottom:12px"><label>Contraseña</label><input id="password" type="password" required autocomplete="current-password"></div><button>Iniciar sesión</button></form>
+</section>
+<section id="app" hidden>
+ <div id="notice" class="notice" role="status"></div>
+ <div class="cards" id="metrics"></div>
+ <nav class="tabs" aria-label="Secciones administrativas">
+  <button class="active" data-tab="branches">Sucursales</button><button data-tab="cash">Multicaja</button><button data-tab="warehouses">Multiinventario</button><button data-tab="tables">Mesas</button><button data-tab="clients">Clientes</button><button data-tab="qr">Control QR</button><button data-tab="reports">Reportes</button>
+ </nav>
+ <section class="tab-panel" id="tab-branches">
+  <div class="panel"><h2>Sucursales</h2><p class="small">Cada sucursal puede tener sus propias cajas, mesas y almacenes. Desactivar conserva su historial.</p>
+   <form id="branchForm"><div class="grid"><div><label>Código único</label><input id="branchCode" maxlength="30" required placeholder="SUC-02"></div><div><label>Nombre</label><input id="branchName" maxlength="120" required placeholder="Sucursal norte"></div><div><label>Teléfono</label><input id="branchPhone" maxlength="30"></div><div><label>Dirección</label><input id="branchAddress" maxlength="240"></div></div><div class="form-actions"><button>Crear sucursal</button></div></form>
+  </div><div class="panel"><h2>Sucursales registradas</h2><div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre</th><th>Dirección</th><th>Teléfono</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="branchRows"></tbody></table></div></div>
+ </section>
+ <section class="tab-panel" id="tab-cash" hidden>
+  <div class="panel"><h2>Multicaja</h2><p class="small">Registra una caja física por punto de cobro. Los turnos, fondos, cierres y movimientos se controlan desde Caja y reparto.</p>
+   <form id="boxForm"><div class="grid"><div><label>Código único</label><input id="boxCode" maxlength="30" required placeholder="CAJA-02"></div><div><label>Nombre</label><input id="boxName" maxlength="100" required placeholder="Caja terraza"></div><div><label>Sucursal</label><select id="boxBranch" required></select></div></div><div class="form-actions"><button>Crear caja</button><a class="btn secondary" href="./caja.html">Abrir operación de caja</a></div></form>
+  </div><div class="panel"><h2>Cajas registradas</h2><div class="table-wrap"><table><thead><tr><th>Código</th><th>Caja</th><th>Sucursal</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="boxRows"></tbody></table></div></div>
+ </section>
+ <section class="tab-panel" id="tab-warehouses" hidden>
+  <div class="panel"><h2>Multiinventario y almacenes</h2><p class="small">Crea almacenes independientes por sucursal. Las existencias y movimientos se consultan en Inventario.</p>
+   <form id="warehouseForm"><div class="grid"><div><label>Código único</label><input id="warehouseCode" maxlength="30" required placeholder="ALM-02"></div><div><label>Nombre</label><input id="warehouseName" maxlength="100" required placeholder="Almacén de cocina"></div><div><label>Sucursal</label><select id="warehouseBranch" required></select></div><div><label>Descripción</label><input id="warehouseDescription" maxlength="200"></div></div><div class="form-actions"><button>Crear almacén</button><a class="btn secondary" href="./inventario.html">Abrir inventario</a></div></form>
+  </div><div class="panel"><h2>Almacenes registrados</h2><div class="table-wrap"><table><thead><tr><th>Código</th><th>Almacén</th><th>Sucursal</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="warehouseRows"></tbody></table></div></div>
+ </section>
+ <section class="tab-panel" id="tab-tables" hidden>
+  <div class="panel"><h2>Mesas</h2><form id="tableForm"><div class="grid"><div><label>Código único</label><input id="tableCode" maxlength="30" required placeholder="M-08"></div><div><label>Nombre visible</label><input id="tableName" maxlength="80" required placeholder="Terraza 8"></div><div><label>Sucursal</label><select id="tableBranch" required></select></div><div><label>Capacidad</label><input id="tableCapacity" type="number" min="1" step="1" value="4"></div></div><div class="form-actions"><button>Crear mesa</button><a class="btn secondary" href="./caja.html">Ver mesas y cuentas</a></div></form></div>
+  <div class="panel"><h2>Mesas registradas</h2><div class="table-wrap"><table><thead><tr><th>Código</th><th>Mesa</th><th>Sucursal</th><th>Capacidad</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="tableRows"></tbody></table></div></div>
+ </section>
+ <section class="tab-panel" id="tab-clients" hidden>
+  <div class="panel"><h2>Clientes</h2><form id="clientForm"><div class="grid"><div><label>Nombre</label><input id="clientName" maxlength="120" required></div><div><label>Teléfono</label><input id="clientPhone" maxlength="30"></div><div><label>Correo</label><input id="clientEmail" type="email" maxlength="160"></div><div><label>Dirección</label><input id="clientAddress" maxlength="240"></div></div><div class="form-actions"><button>Registrar cliente</button></div></form></div>
+  <div class="panel"><h2>Directorio de clientes</h2><div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th>Estado</th></tr></thead><tbody id="clientRows"></tbody></table></div></div>
+ </section>
+ <section class="tab-panel" id="tab-qr" hidden>
+  <div class="panel"><h2>Control QR</h2><p class="small">Administra los puntos y códigos que utilizarán las sesiones QR. El código queda registrado; el flujo de escaneo requiere la pantalla o dispositivo correspondiente.</p>
+   <form id="qrForm"><div class="grid"><div><label>Código único</label><input id="qrCode" maxlength="80" required placeholder="MESA-01"></div><div><label>Nombre</label><input id="qrName" maxlength="120" required placeholder="Mesa 1"></div><div><label>Tipo</label><select id="qrType"><option value="mesa">Mesa</option><option value="zona">Zona</option><option value="caja">Caja</option><option value="carrito">Carrito</option><option value="almacen">Almacén</option><option value="sucursal">Sucursal</option><option value="estacion">Estación</option><option value="otro">Otro</option></select></div><div><label>Descripción</label><input id="qrDescription" maxlength="200"></div></div><div class="form-actions"><button>Registrar punto QR</button></div></form>
+  </div><div class="panel"><h2>Puntos QR</h2><div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Descripción</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="qrRows"></tbody></table></div></div>
+  <div class="panel"><h2>Dispositivos autorizados</h2><form id="deviceForm"><div class="grid"><div><label>Nombre del dispositivo</label><input id="deviceName" maxlength="100" required placeholder="Tablet de recepción"></div><div><label>Identificador único</label><input id="deviceIdentifier" maxlength="160" required placeholder="Código interno o serie"></div><div><label>Tipo</label><select id="deviceType"><option value="tablet">Tablet</option><option value="movil">Teléfono</option><option value="terminal">Terminal</option><option value="kiosco">Kiosco</option><option value="otro">Otro</option></select></div></div><div class="form-actions"><button>Autorizar dispositivo</button></div></form><div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Dispositivo</th><th>Identificador</th><th>Tipo</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="deviceRows"></tbody></table></div></div>
+ </section>
+ <section class="tab-panel" id="tab-reports" hidden>
+  <div class="panel"><h2>Reportes de ventas</h2><p class="small">Consulta ventas registradas. Este reporte no modifica operaciones ni sustituye el corte de caja.</p><div class="grid" style="margin:14px 0"><div><label>Desde</label><input id="reportFrom" type="date"></div><div><label>Hasta</label><input id="reportTo" type="date"></div></div><div class="form-actions"><button id="refreshReport" type="button">Consultar reporte</button></div><div class="cards" id="reportMetrics" style="margin-top:15px"></div><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Estado</th><th>Subtotal</th><th>Descuento</th><th>Total</th></tr></thead><tbody id="reportRows"></tbody></table></div></div>
+ </section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/operaciones-admin.js"></script>
+</body></html>
