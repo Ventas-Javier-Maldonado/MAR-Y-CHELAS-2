@@ -54,9 +54,9 @@ th{color:var(--verde)}
 </div><div class="actions"><button>Guardar artículo</button></div></form></div>
 <div class="panel"><h2>Registrar entrada, salida, merma o ajuste</h2><form id="moveForm"><div class="grid">
 <div><label>Artículo</label><select id="moveItem" required></select></div>
-<div><label>Tipo de movimiento</label><select id="moveType"><option value="entrada">Entrada</option><option value="salida">Salida</option><option value="ajuste">Ajuste positivo</option><option value="merma">Merma</option></select></div>
+<div><label>Tipo de movimiento</label><select id="moveType"><option value="entrada">Entrada</option><option value="salida">Salida</option><option value="ajuste">Ajuste positivo</option><option value="merma">Merma</option><option value="transferencia">Traspaso entre almacenes</option></select></div>
 <div><label>Cantidad</label><input id="moveQty" type="number" min=".001" step=".001" required></div>
-<div><label>Almacén</label><select id="moveWarehouse" required></select></div>
+<div><label id="moveWarehouseLabel">Almacén</label><select id="moveWarehouse" required></select></div><div id="moveDestinationWrap" hidden><label>Almacén destino</label><select id="moveDestination"></select></div>
 <div><label>Observaciones</label><input id="moveNote" maxlength="250" placeholder="Motivo / referencia"></div>
 </div><div class="actions"><button>Registrar movimiento</button></div></form></div>
 <div class="panel"><h2>Recetas y preparación</h2><form id="recipeForm"><div class="grid">
