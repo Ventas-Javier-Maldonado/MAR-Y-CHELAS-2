@@ -64,8 +64,8 @@ Deno.serve(async (req: Request) => {
   bridgeUrl.pathname = "/functions/v1/bfd-restaurant-bridge";
   bridgeUrl.search = "";
 
-  const branchId = String(input.branch_id || integration.branch_id || "").trim();
-  if (!branchId || branchId !== integration.branch_id) return json({ ok: false, error: "La sucursal no coincide con la integración configurada." }, 403);
+  const branchId = String(integration.branch_id || "").trim();
+  if (!branchId) return json({ ok: false, error: "La integración no tiene una sucursal configurada." }, 503);
 
   const response = await fetch(bridgeUrl.toString(), {
     method: "POST",
