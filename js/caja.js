@@ -19,7 +19,7 @@ S.box=S.boxes[0];$("boxTitle").textContent=S.box.nombre;$("openShift").hidden=fa
 }
 async function loadBranches(){
 const {data,error}=await db.from("bd_sucursales").select("id,nombre").eq("activa",true).order("nombre");if(error)throw error;
-S.branches=(data||[]).filter(x=>!/^\\[prueba\\]/i.test(x.nombre||""));
+S.branches=(data||[]).filter(x=>!/^\[prueba\]/i.test(x.nombre||""));
 $("branchSelect").innerHTML=S.branches.length?S.branches.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join(""):'<option value="">No hay sucursal operativa configurada</option>';
 $("createBox").disabled=!S.branches.length;
 $("branchSetupMessage").textContent=S.branches.length?"Selecciona la sucursal donde operará esta caja.":"No hay una sucursal real activa. La base solo muestra configuración marcada como prueba; no se utilizará para operar.";
@@ -35,7 +35,7 @@ async function loadWarehouse(){
 S.warehouse=null;S.recipeIds=[];
 if(!S.box?.sucursal_id)return;
 const {data,error}=await db.from("bd_almacenes").select("id,nombre").eq("sucursal_id",S.box.sucursal_id).eq("activo",true);if(error)throw error;
-S.warehouse=(data||[]).find(x=>!/^\\[prueba\\]/i.test(x.nombre||""))||null;
+S.warehouse=(data||[]).find(x=>!/^\[prueba\]/i.test(x.nombre||""))||null;
 const {data:recipes,error:recipeError}=await db.from("bd_recetas").select("articulo_final_id").eq("activa",true);if(recipeError)throw recipeError;
 S.recipeIds=(recipes||[]).map(x=>x.articulo_final_id);
 }
