@@ -103,6 +103,7 @@ if(isDelivery){$("orderType").value="mostrador";deliveryFields();}void loadOrder
 }finally{btn.disabled=false;btn.textContent="Cobrar y registrar";renderCart();}
 }
 async function loadTables(){
+ await refreshQuickOpenAccounts();
  let tableQuery=db.from("bd_mesas").select("id,codigo,nombre,estado,activa,sucursal_id").eq("activa",true).order("codigo");
  if(S.box?.sucursal_id)tableQuery=tableQuery.eq("sucursal_id",S.box.sucursal_id);
  const [{data:t,error:te},{data:a,error:ae}]=await Promise.all([tableQuery,db.from("bd_cuentas").select("id,mesa_id,nombre,estado,total").eq("estado","abierta").is("pedido_id",null)]);
@@ -112,7 +113,9 @@ async function loadTables(){
  $("tablesList").querySelectorAll("[data-open-table]").forEach(b=>b.onclick=()=>openTable(b.dataset.openTable).catch(e=>notify(e.message,true)));
  await loadOpenOrderAccounts();
 }
+async function refreshQuickOpenAccounts(){try{const {count,error}=await db.from("bd_cuentas").select("id",{count:"exact",head:true}).eq("estado","abierta");if(error)throw error;const n=Number(count||0);$("accountsQuickBadge").hidden=!n;$("accountsQuickBadge").textContent=String(n);}catch(e){$("accountsQuickBadge").hidden=true;console.warn("No se pudo actualizar el contador de cuentas abiertas:",e.message);}}
 async function loadOpenOrderAccounts(){
+ await refreshQuickOpenAccounts();
  const {data,error}=await db.from("bd_cuentas").select("id,nombre,total,mesa_id,pedido_id,abierta_at").eq("estado","abierta").not("pedido_id","is",null).order("abierta_at",{ascending:false});
  if(error)throw error;
  const rows=data||[];
@@ -130,7 +133,7 @@ async function loadNewAccounts(){
  if(error)throw error;
  const rows=data||[];
  $("newAccountsBadge").hidden=!rows.length;
- $("newAccountsBadge").textContent=String(rows.length);$("accountsQuickBadge").hidden=!rows.length;$("accountsQuickBadge").textContent=String(rows.length);
+ $("newAccountsBadge").textContent=String(rows.length);
  $("ordersList").innerHTML=rows.length?rows.map(x=>{
   const note=String(x.notas||"");
   const match=note.match(/(?:tel(?:éfono)?\\s*[:.]?\\s*)([+\\d\\s()-]{10,})/i);
@@ -232,7 +235,7 @@ return '<article class="record"><div class="record-head"><h3>'+esc(boxMap.get(s.
 }).join("");
 }
 async function bridge(action,payload={}){const {data:{session}}=await db.auth.getSession();if(!session)throw Error("Tu sesión expiró.");const response=await fetch(URL+"/functions/v1/bd-reparto-bridge",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(Object.assign({action},payload))});const result=await response.json().catch(()=>({}));if(!response.ok||result.ok!==true)throw Error(result.error||"No respondió la integración de Reparto.");return result;}
-async function loadDelivery(){try{const result=await bridge("list_services");S.services=result.services||[];S.proposals=result.proposals||[];S.unread=result.unread_count||0;$("deliveryBadge").hidden=!S.unread;$("deliveryBadge").textContent=String(S.unread);$("communicationCount").hidden=!S.unread;$("communicationCount").textContent=String(S.unread);renderDelivery();}catch(e){$("deliveryList").innerHTML='<div class="empty">La conexión con Reparto aún no está activa: '+esc(e.message)+'. La caja y los cobros siguen disponibles.</div>';}}
+async function loadDelivery(){try{const result=await bridge("list_services");S.services=result.services||[];S.proposals=result.proposals||[];S.unread=result.unread_count||0;$("deliveryBadge").hidden=!S.unread;$("deliveryBadge").textContent=String(S.unread);$("messagesQuickBadge").hidden=!S.unread;$("messagesQuickBadge").textContent=String(S.unread);renderDelivery();}catch(e){$("messagesQuickBadge").hidden=true;$("deliveryList").innerHTML='<div class="empty">La conexión con Reparto aún no está activa: '+esc(e.message)+'. La caja y los cobros siguen disponibles.</div>';}}
 function renderDelivery(){const rows=S.services.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));$("deliveryList").innerHTML=rows.length?rows.map(s=>{const proposals=S.proposals.filter(p=>p.service_id===s.id&&p.status==="pending");return '<article class="record"><div class="record-head"><h3>'+esc(s.folio)+' · '+esc(s.destination)+'</h3><span class="status">'+esc(s.status)+'</span></div><p>'+esc(s.zone||"Sin zona")+' · Listo en '+s.ready_in_minutes+' min · Oferta '+mx(s.offered_amount)+'</p><p>'+esc(s.customer_name||"")+' '+esc(s.customer_phone||"")+'</p><div class="record-actions"><button class="secondary" data-messages="'+s.id+'">Abrir chat'+(s.unread_count?" ("+s.unread_count+")":"")+'</button>'+proposals.map(p=>'<button class="primary" data-accept="'+p.id+'">Aceptar '+esc(p.courier_name||"repartidor")+' · '+mx(p.proposed_amount)+'</button>').join("")+'</div></article>';}).join(""):'<div class="empty">No hay servicios de reparto todavía.</div>';$("deliveryList").querySelectorAll("[data-messages]").forEach(b=>b.onclick=()=>openChat(b.dataset.messages));$("deliveryList").querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptProposal(b.dataset.accept));}
 async function acceptProposal(id){if(!confirm("¿Confirmas la asignación de este repartidor?"))return;await bridge("accept_proposal",{proposal_id:id});notify("Repartidor asignado. El chat del servicio ya está habilitado.");await loadDelivery();}
 async function openChat(id){S.selectedService=id;const service=S.services.find(x=>x.id===id);$("chatTitle").textContent=service?.folio||"Servicio";$("chatPanel").hidden=false;const result=await bridge("list_messages",{service_id:id});drawMessages(result);$("messageForm").hidden=!service||!["assigned","picked_up","in_transit"].includes(service.status);await loadDelivery();}
@@ -283,7 +286,7 @@ $("refreshTables").onclick=()=>loadTables().catch(e=>notify(e.message,true));$("
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>view(b.dataset.view));
 $("search").oninput=renderProducts;$("clearCart").onclick=()=>{S.cart=[];renderCart();};$("discount").oninput=renderCart;$("cashReceived").oninput=renderCart;$("paymentMethod").onchange=()=>{$("cashReceivedWrap").hidden=$("paymentMethod").value!=="efectivo";renderCart();};$("orderType").onchange=deliveryFields;
 $("charge").onclick=()=>charge().catch(e=>notify(e.message,true));$("refreshOrders").onclick=()=>loadOrders().catch(e=>notify(e.message,true));$("refreshDelivery").onclick=loadDelivery;$("refreshSales").onclick=()=>loadSales().catch(e=>notify(e.message,true));$("refreshShiftHistory").onclick=()=>loadShiftHistory().catch(e=>notify(e.message,true));$("refreshCashMovements").onclick=()=>loadCashMovements().catch(e=>notify(e.message,true));$("cashMovementForm").onsubmit=e=>registerCashMovement(e).catch(err=>notify(err.message,true));
-$("closeChat").onclick=()=>{$("chatPanel").hidden=true;S.selectedService=null;};$("messageForm").onsubmit=e=>sendMessage(e).catch(err=>notify(err.message,true));$("accountsQuick").onclick=()=>view("orders");$("communication").onclick=()=>view("delivery");$("whatsappQuick").onclick=()=>{const phone=prompt("Número de WhatsApp del contacto (10 dígitos):","");if(phone===null)return;const digits=phone.replace(/\\D/g,"");if(digits.length<10){notify("Captura un número válido de 10 dígitos.",true);return;}window.open(wa(digits,""),"_blank","noopener");};$("cashReceivedWrap").hidden=false;
+$("closeChat").onclick=()=>{$("chatPanel").hidden=true;S.selectedService=null;};$("messageForm").onsubmit=e=>sendMessage(e).catch(err=>notify(err.message,true));$("accountsQuick").onclick=()=>view("tables");$("messagesQuick").onclick=async()=>{view("delivery");const unread=S.services.find(x=>Number(x.unread_count||0)>0);if(unread){try{await openChat(unread.id);}catch(e){notify(e.message,true);}}};$("communication").onclick=()=>view("delivery");$("cashReceivedWrap").hidden=false;
 }
 async function boot(){bind();const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){try{await start(data.session);}catch(e){notify(e.message,true);await db.auth.signOut();$("loginPanel").hidden=false;$("app").hidden=true;}}db.auth.onAuthStateChange((_event,session)=>{if(!session){S.session=null;clearInterval(S.timer);}});}
 boot().catch(e=>{$("loginMessage").textContent=e.message||"No se pudo iniciar la aplicación.";});
