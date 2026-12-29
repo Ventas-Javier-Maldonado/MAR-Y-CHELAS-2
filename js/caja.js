@@ -8,7 +8,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const notify=(t,bad=false)=>{$("notice").textContent=t;$("notice").className="notice show"+(bad?" bad":"");};
 const rpc=async(n,a={})=>{const {data,error}=await db.rpc(n,a);if(error)throw error;return data;};
 async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:code})===true;}
-function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history"){loadSales();loadShiftHistory().catch(e=>notify(e.message,true));}}
+function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history"){loadSales();loadShiftHistory().catch(e=>notify(e.message,true));loadCashMovements().catch(e=>notify(e.message,true));}}
 async function loadBoxes(){
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
 $("boxPicker").hidden=true;
@@ -100,6 +100,27 @@ async function moveAccount(){const target=$("moveTable").value;if(!target)throw 
 async function chargeAccount(){if(!S.canCharge||!S.shift)throw Error("Solo caja o administración pueden cobrar una cuenta y deben tener turno abierto.");const amount=Number(S.currentAccount?.total||0);if(amount<=0)throw Error("La cuenta no tiene saldo.");const method=prompt("Método de pago: efectivo, transferencia o tarjeta","efectivo");if(!method)return;const payment=method.trim().toLowerCase();if(!["efectivo","transferencia","tarjeta"].includes(payment))throw Error("Método de pago no válido.");const sale=await rpc("bd_cobrar_cuenta",{p_cuenta_id:S.currentAccount.id,p_pagos:[{metodo:payment,monto:amount,referencia:null}],p_almacen_id:S.warehouse?.id||null,p_sesion_caja_id:S.shift.id,p_descuento:0,p_impuestos:0});notify("Cuenta cobrada y cerrada. Venta "+sale+".");$("accountPanel").hidden=true;await loadTables();}
 async function loadOrders(){const {data,error}=await db.from("bd_pedidos").select("id,tipo,estado,subtotal,total,notas,created_at").order("created_at",{ascending:false}).limit(40);if(error)throw error;$("ordersList").innerHTML=(data||[]).length?data.map(x=>'<article class="record"><div class="record-head"><h3>Pedido '+esc(x.id.slice(0,8).toUpperCase())+' · '+esc(x.tipo)+'</h3><span class="status">'+esc(x.estado)+'</span></div><p>'+mx(x.total)+' · '+new Date(x.created_at).toLocaleString("es-MX")+'</p><p>'+esc(x.notas||"")+'</p></article>').join(""):'<div class="empty">Todavía no hay pedidos registrados.</div>';}
 async function loadSales(){const {data,error}=await db.from("bd_ventas").select("id,folio,estado,total,fecha_venta,notas").order("fecha_venta",{ascending:false}).limit(50);if(error)throw error;$("salesList").innerHTML=(data||[]).length?data.map(x=>'<article class="record"><div class="record-head"><h3>Venta '+esc(x.folio||x.id.slice(0,8).toUpperCase())+'</h3><span class="status">'+esc(x.estado)+'</span></div><p>'+mx(x.total)+' · '+new Date(x.fecha_venta).toLocaleString("es-MX")+'</p><p>'+esc(x.notas||"")+'</p></article>').join(""):'<div class="empty">Todavía no hay ventas registradas.</div>';}
+async function loadCashMovements(){
+ const panel=$("cashMovementPanel"),form=$("cashMovementForm");
+ form.hidden=!(S.shift&&S.canCharge);
+ let query=db.from("bd_movimientos_caja").select("id,tipo,concepto,monto,metodo_pago,created_at,sesion_caja_id").order("created_at",{ascending:false}).limit(50);
+ if(S.shift)query=query.eq("sesion_caja_id",S.shift.id);
+ const {data,error}=await query;if(error)throw error;
+ const rows=data||[];
+ $("cashMovementRows").innerHTML=rows.length?rows.map(x=>'<article class="record"><div class="record-head"><h3>'+esc(x.tipo==="entrada"?"Entrada":"Salida")+' · '+mx(x.monto)+'</h3><span class="status">'+esc(x.metodo_pago)+'</span></div><p>'+esc(x.concepto)+'</p><p class="small">'+new Date(x.created_at).toLocaleString("es-MX")+'</p></article>').join(""):'<div class="empty">No hay movimientos de caja registrados.</div>';
+}
+async function registerCashMovement(event){
+ event.preventDefault();
+ if(!S.shift)throw Error("Abre un turno de caja antes de registrar movimientos.");
+ if(!await permission("caja.operar"))throw Error("Tu cuenta no tiene permiso para operar caja.");
+ const concept=$("cashMovementConcept").value.trim(),amount=Number($("cashMovementAmount").value);
+ if(concept.length<2||!Number.isFinite(amount)||amount<=0)throw Error("Indica un concepto y un monto válido.");
+ const {data,error}=await db.rpc("bd_registrar_movimiento_caja",{p_sesion_caja_id:S.shift.id,p_tipo:$("cashMovementType").value,p_concepto:concept,p_monto:amount,p_metodo_pago:$("cashMovementMethod").value});
+ if(error)throw error;
+ $("cashMovementForm").reset();
+ await loadCashMovements();
+ notify("Movimiento registrado. Se considerará en el cierre de caja.");
+}
 async function loadShiftHistory(){
 if(S.role!=="administrador"){$("shiftHistoryPanel").hidden=true;return;}
 $("shiftHistoryPanel").hidden=false;
@@ -147,7 +168,7 @@ $("loginForm").onsubmit=e=>login(e).catch(err=>$("loginMessage").textContent=err
 $("refreshTables").onclick=()=>loadTables().catch(e=>notify(e.message,true));$("addAccountProduct").onclick=()=>addAccountItem().catch(e=>notify(e.message,true));$("moveAccount").onclick=()=>moveAccount().catch(e=>notify(e.message,true));$("accountCharge").onclick=()=>chargeAccount().catch(e=>notify(e.message,true));$("closeAccount").onclick=()=>{$("accountPanel").hidden=true;S.currentAccount=null;};$("createBox").onclick=()=>createBox().catch(e=>notify(e.message,true));$("openCash").onclick=()=>openCash().catch(e=>notify(e.message,true));$("closeCash").onclick=()=>closeCash().catch(e=>notify(e.message,true));$("logout").onclick=logout;
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>view(b.dataset.view));
 $("search").oninput=renderProducts;$("clearCart").onclick=()=>{S.cart=[];renderCart();};$("discount").oninput=renderCart;$("cashReceived").oninput=renderCart;$("paymentMethod").onchange=()=>{$("cashReceivedWrap").hidden=$("paymentMethod").value!=="efectivo";renderCart();};$("orderType").onchange=deliveryFields;
-$("charge").onclick=()=>charge().catch(e=>notify(e.message,true));$("refreshOrders").onclick=()=>loadOrders().catch(e=>notify(e.message,true));$("refreshDelivery").onclick=loadDelivery;$("refreshSales").onclick=()=>loadSales().catch(e=>notify(e.message,true));$("refreshShiftHistory").onclick=()=>loadShiftHistory().catch(e=>notify(e.message,true));
+$("charge").onclick=()=>charge().catch(e=>notify(e.message,true));$("refreshOrders").onclick=()=>loadOrders().catch(e=>notify(e.message,true));$("refreshDelivery").onclick=loadDelivery;$("refreshSales").onclick=()=>loadSales().catch(e=>notify(e.message,true));$("refreshShiftHistory").onclick=()=>loadShiftHistory().catch(e=>notify(e.message,true));$("refreshCashMovements").onclick=()=>loadCashMovements().catch(e=>notify(e.message,true));$("cashMovementForm").onsubmit=e=>registerCashMovement(e).catch(err=>notify(err.message,true));
 $("closeChat").onclick=()=>{$("chatPanel").hidden=true;S.selectedService=null;};$("messageForm").onsubmit=e=>sendMessage(e).catch(err=>notify(err.message,true));$("communication").onclick=()=>view("delivery");$("cashReceivedWrap").hidden=false;
 }
 async function boot(){bind();const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){try{await start(data.session);}catch(e){notify(e.message,true);await db.auth.signOut();$("loginPanel").hidden=false;$("app").hidden=true;}}db.auth.onAuthStateChange((_event,session)=>{if(!session){S.session=null;clearInterval(S.timer);}});}
