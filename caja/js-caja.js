@@ -51,7 +51,7 @@ const {data:branches,error:branchError}=await db.from("bd_sucursales").select("i
 const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:realBranches[0].id,activa:true}).select("id,codigo,nombre,activa,sucursal_id").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
 }
 async function openCash(){const fund=Number($("openingCash").value||0);if(!Number.isFinite(fund)||fund<0)throw Error("Fondo inicial no válido.");const id=await rpc("bd_abrir_caja",{p_caja_id:S.box.id,p_fondo_inicial:fund});const {data,error}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("id",id).single();if(error)throw error;S.shift=data;showWorkspace();notify("Turno abierto correctamente.");}
-async function showWorkspace(){$("openShift").hidden=!(["administrador","gerente"].includes(S.role)&&!S.shift);$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=S.role==="mesero";const strip=document.querySelector(".shift-strip");if(strip)strip.hidden=!S.shift;if(S.shift)view("cash");$("shiftName").textContent=S.box?.nombre||"Área de mesas";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadCatalog();if(S.canCharge)await loadWarehouse();if(S.role==="mesero")view("tables");}
+async function showWorkspace(){$("openShift").hidden=!!S.shift||S.role==="mesero";$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=S.role==="mesero";$("showAssignPanel").hidden=!["administrador","gerente"].includes(S.role);const strip=document.querySelector(".shift-strip");if(strip)strip.hidden=!S.shift;if(S.shift)view("cash");$("shiftName").textContent=S.box?.nombre||"Área de mesas";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadCatalog();if(S.canCharge)await loadWarehouse();if(S.role==="mesero")view("tables");}
 async function loadWarehouse(){
 S.warehouse=null;S.warehouses=[];S.recipeIds=[];
 if(S.box?.sucursal_id){
@@ -219,7 +219,7 @@ async function login(e){e.preventDefault();$("loginMessage").textContent="";cons
 async function logout(){clearInterval(S.timer);await db.auth.signOut();location.reload();}
 async function loadAssignmentPanel(){
  if(!["administrador","gerente"].includes(S.role)){$("assignBoxPanel").hidden=true;return;}
- $("assignBoxPanel").hidden=false;
+ $("assignBoxPanel").hidden=true;
  const [{data:boxes,error:be},{data:users,error:ue}]=await Promise.all([
   db.from("bd_cajas").select("id,nombre,codigo").eq("activa",true).order("nombre"),
   db.from("bd_perfiles").select("id,nombre,email,activo").eq("activo",true).order("email")
@@ -245,7 +245,7 @@ async function saveAssignment(e){
  await loadAssignmentPanel();
 }
 function bind(){
-$("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));\n$("assignmentForm").onsubmit=e=>saveAssignment(e).catch(err=>notify(err.message,true));
+$("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));\n$("assignmentForm").onsubmit=e=>saveAssignment(e).catch(err=>notify(err.message,true));\n$("showAssignPanel").onclick=()=>{$("assignBoxPanel").hidden=!$("assignBoxPanel").hidden;};
 $("refreshCashDashboard").onclick=()=>loadCashDashboard().catch(e=>notify(e.message,true));
 $("showTransfers").onclick=()=>{const panel=$("transferDetails"),open=panel.hidden;panel.hidden=!open;$("showTransfers").setAttribute("aria-expanded",String(open));$("transferChevron").textContent=open?"⌃":"⌄";};
 $("printCashCut").onclick=()=>{loadCashDashboard().then(()=>window.print()).catch(e=>notify(e.message,true));};
