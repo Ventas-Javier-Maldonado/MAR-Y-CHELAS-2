@@ -494,6 +494,11 @@ button:disabled{
           <label for="usuarioRol">ROL DE ACCESO</label>
           <select id="usuarioRol" required>
             <option value="operador">Operador</option>
+            <option value="cajera">Cajera</option>
+            <option value="mesero">Mesero</option>
+            <option value="almacen">Almacén</option>
+            <option value="cocina">Cocina</option>
+            <option value="repartidor">Repartidor</option>
             <option value="gerente">Gerente</option>
             <option value="consulta">Consulta</option>
             <option id="rolPropietario" value="propietario" hidden>Propietario del restaurante</option>
@@ -502,6 +507,7 @@ button:disabled{
         <button id="btnInvitar" class="btn-principal" type="submit" style="width:100%;">ENVIAR INVITACIÓN</button>
       </form>
       <p id="resultadoInvitacion" style="font-size:13px;line-height:1.5;margin-top:12px;color:var(--gris);"></p>
+      <div style="border-top:1px solid rgba(6,69,47,.16);margin-top:20px;padding-top:18px;"><h3 style="color:var(--verde);margin-bottom:10px;">Personal y roles activos</h3><div id="personalMensaje" class="mensaje"></div><div id="personalLista" style="overflow-x:auto;">Cargando personal…</div></div>
     </section>
 
     <div class="grupo">
