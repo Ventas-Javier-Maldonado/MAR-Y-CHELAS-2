@@ -2,7 +2,7 @@
 (() => {
 const URL="https://cjsiycrqhzfydrfdznyb.supabase.co",KEY="sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
 const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
-const S={user:null,session:null,boxes:[],branches:[],box:null,shift:null,warehouse:null,recipeIds:[],products:[],categories:[],cart:[],category:"all",services:[],proposals:[],selectedService:null,unread:0,timer:null};
+const S={user:null,session:null,boxes:[],branches:[],box:null,shift:null,warehouse:null,warehouses:[],recipeIds:[],products:[],categories:[],cart:[],category:"all",services:[],proposals:[],selectedService:null,unread:0,timer:null};
 const mx=n=>new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(Number(n)||0);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 const notify=(t,bad=false)=>{$("notice").textContent=t;$("notice").className="notice show"+(bad?" bad":"");};
@@ -11,26 +11,31 @@ async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:c
 function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history"){loadSales();loadShiftHistory().catch(e=>notify(e.message,true));}}
 async function loadBoxes(){
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
+$("boxPicker").hidden=true;
 if(!S.boxes.length){$("cashSetup").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
 $("cashSetup").hidden=true;
 const {data:open,error:oe}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("estado","abierta").eq("usuario_apertura",S.user.id).order("apertura_at",{ascending:false}).limit(1).maybeSingle();if(oe)throw oe;
 if(open){S.box=S.boxes.find(x=>x.id===open.caja_id)||S.boxes[0];S.shift=open;showWorkspace();return;}
+if(S.boxes.length>1){$("boxSelect").innerHTML=S.boxes.map(x=>"<option value=\""+x.id+"\">"+esc(x.nombre)+" · "+esc(x.codigo)+"</option>").join("");$("boxPicker").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
 S.box=S.boxes[0];$("boxTitle").textContent=S.box.nombre;if(S.role==="administrador"){S.shift=null;await showWorkspace();return;}$("openShift").hidden=false;$("workspace").hidden=true;
 }
-
+async function chooseBox(){const selected=S.boxes.find(x=>x.id===$("boxSelect").value);if(!selected)throw Error("Selecciona una caja válida.");S.box=selected;S.shift=null;$("boxPicker").hidden=true;$("boxTitle").textContent=S.box.nombre;if(S.role==="administrador")await showWorkspace();else{$("openShift").hidden=false;$("workspace").hidden=true;}}
 async function createBox(){
 if(!await permission("caja.operar"))throw Error("Tu cuenta no puede configurar una caja.");
 const name=$("boxName").value.trim(),code=$("boxCode").value.trim().toUpperCase();if(name.length<2||code.length<2)throw Error("Indica nombre y código de caja.");
-const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:null,activa:true}).select("id,codigo,nombre,activa,sucursal_id").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
+const {data:branches,error:branchError}=await db.from("bd_sucursales").select("id").eq("activa",true).order("nombre").limit(1);if(branchError)throw branchError;if(!branches?.length)throw Error("Primero registra una sucursal desde Centro de operaciones.");
+const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:branches[0].id,activa:true}).select("id,codigo,nombre,activa,sucursal_id").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
 }
 async function openCash(){const fund=Number($("openingCash").value||0);if(!Number.isFinite(fund)||fund<0)throw Error("Fondo inicial no válido.");const id=await rpc("bd_abrir_caja",{p_caja_id:S.box.id,p_fondo_inicial:fund});const {data,error}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("id",id).single();if(error)throw error;S.shift=data;showWorkspace();notify("Turno abierto correctamente.");}
 async function showWorkspace(){$("openShift").hidden=!(S.role==="administrador"&&!S.shift);$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=S.role==="mesero";const strip=document.querySelector(".shift-strip");if(strip)strip.hidden=!S.shift;$("shiftName").textContent=S.box?.nombre||"Área de mesas";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadCatalog();if(S.canCharge)await loadWarehouse();if(S.role==="mesero")view("tables");}
 async function loadWarehouse(){
-S.warehouse=null;S.recipeIds=[];
+S.warehouse=null;S.warehouses=[];S.recipeIds=[];
 if(S.box?.sucursal_id){
-const {data,error}=await db.from("bd_almacenes").select("id,nombre").eq("sucursal_id",S.box.sucursal_id).eq("activo",true);if(error)throw error;
-S.warehouse=(data||[]).find(x=>!/^\[prueba\]/i.test(x.nombre||""))||null;
+const {data,error}=await db.from("bd_almacenes").select("id,nombre").eq("sucursal_id",S.box.sucursal_id).eq("activo",true).order("nombre");if(error)throw error;
+S.warehouses=(data||[]).filter(x=>!/^[\\[]prueba[\\]]/i.test(x.nombre||""));
 }
+if(S.warehouses.length){S.warehouse=S.warehouses[0];$("warehouseSelect").innerHTML=S.warehouses.map(x=>"<option value=\""+x.id+"\">"+esc(x.nombre)+"</option>").join("");$("warehouseSelect").value=S.warehouse.id;$("warehousePickerWrap").hidden=S.warehouses.length<2;}
+else{$("warehousePickerWrap").hidden=true;$("warehouseSelect").innerHTML="";}
 const {data:recipes,error:recipeError}=await db.from("bd_recetas").select("articulo_final_id").eq("activa",true);if(recipeError)throw recipeError;
 S.recipeIds=(recipes||[]).map(x=>x.articulo_final_id);
 }
@@ -134,6 +139,8 @@ async function start(session){S.session=session;S.user=session.user;const {data:
 async function login(e){e.preventDefault();$("loginMessage").textContent="";const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await start(data.session);}
 async function logout(){clearInterval(S.timer);await db.auth.signOut();location.reload();}
 function bind(){
+$("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));
+$("warehouseSelect").onchange=()=>{S.warehouse=S.warehouses.find(x=>x.id===$("warehouseSelect").value)||null;};
 $("loginForm").onsubmit=e=>login(e).catch(err=>$("loginMessage").textContent=err.message);
 $("refreshTables").onclick=()=>loadTables().catch(e=>notify(e.message,true));$("addAccountProduct").onclick=()=>addAccountItem().catch(e=>notify(e.message,true));$("moveAccount").onclick=()=>moveAccount().catch(e=>notify(e.message,true));$("accountCharge").onclick=()=>chargeAccount().catch(e=>notify(e.message,true));$("closeAccount").onclick=()=>{$("accountPanel").hidden=true;S.currentAccount=null;};$("createBox").onclick=()=>createBox().catch(e=>notify(e.message,true));$("openCash").onclick=()=>openCash().catch(e=>notify(e.message,true));$("closeCash").onclick=()=>closeCash().catch(e=>notify(e.message,true));$("logout").onclick=logout;
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>view(b.dataset.view));
