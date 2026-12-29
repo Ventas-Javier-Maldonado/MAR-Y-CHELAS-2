@@ -53,6 +53,13 @@ begin
   end if;
 
   if exists (
+    select 1 from public.bd_mesas
+    where id = p_mesa_destino_id and estado <> 'disponible'
+  ) then
+    raise exception 'La mesa de destino no está disponible';
+  end if;
+
+  if exists (
     select 1
     from public.bd_cuentas
     where mesa_id = p_mesa_destino_id
