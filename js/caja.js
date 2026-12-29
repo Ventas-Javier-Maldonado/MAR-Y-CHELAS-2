@@ -12,7 +12,8 @@ function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classL
 async function loadBoxes(){
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
 $("boxPicker").hidden=true;
-if(!S.boxes.length){$("cashSetup").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
+if(!S.boxes.length){$("cashSetup").hidden=false;$("createBox").hidden=S.role!=="administrador";$("openShift").hidden=true;$("workspace").hidden=true;return;}
+$("createBox").hidden=false;
 $("cashSetup").hidden=true;
 const {data:open,error:oe}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("estado","abierta").eq("usuario_apertura",S.user.id).order("apertura_at",{ascending:false}).limit(1).maybeSingle();if(oe)throw oe;
 if(open){S.box=S.boxes.find(x=>x.id===open.caja_id)||S.boxes[0];S.shift=open;showWorkspace();return;}
@@ -21,6 +22,7 @@ S.box=S.boxes[0];$("boxTitle").textContent=S.box.nombre;if(S.role==="administrad
 }
 async function chooseBox(){const selected=S.boxes.find(x=>x.id===$("boxSelect").value);if(!selected)throw Error("Selecciona una caja válida.");S.box=selected;S.shift=null;$("boxPicker").hidden=true;$("boxTitle").textContent=S.box.nombre;if(S.role==="administrador")await showWorkspace();else{$("openShift").hidden=false;$("workspace").hidden=true;}}
 async function createBox(){
+if(S.role!=="administrador")throw Error("Solo administración puede crear cajas.");
 if(!await permission("caja.operar"))throw Error("Tu cuenta no puede configurar una caja.");
 const name=$("boxName").value.trim(),code=$("boxCode").value.trim().toUpperCase();if(name.length<2||code.length<2)throw Error("Indica nombre y código de caja.");
 const {data:branches,error:branchError}=await db.from("bd_sucursales").select("id").eq("activa",true).order("nombre").limit(1);if(branchError)throw branchError;if(!branches?.length)throw Error("Primero registra una sucursal desde Centro de operaciones.");
