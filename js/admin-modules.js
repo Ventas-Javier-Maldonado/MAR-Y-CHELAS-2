@@ -61,7 +61,7 @@
     const grid = document.getElementById("mcGrid");
     try {
       const [modResult, linkResult] = await Promise.all([
-        db.from("bd_modulos").select("codigo,nombre"),
+        db.from("bd_modulos").select("id,codigo,nombre"),
         db.from("bd_negocio_modulos").select("modulo_id,habilitado")
       ]);
       if (modResult.error) throw modResult.error;
