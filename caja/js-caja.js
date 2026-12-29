@@ -11,6 +11,27 @@ async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:c
 function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["cash","sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="cash")loadCashDashboard().catch(e=>notify(e.message,true));if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history"){loadSales();loadShiftHistory().catch(e=>notify(e.message,true));loadCashMovements().catch(e=>notify(e.message,true));}}
 async function loadBoxes(){
 if(S.role==="mesero"){S.boxes=[];S.box=null;S.shift=null;await showWorkspace();return;}
+let boxQuery=db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");
+if(S.role==="cajera"){
+ const {data:assigned,error:assignError}=await db.from("bd_caja_asignaciones").select("caja_id").eq("usuario_id",S.user.id).eq("activa",true);
+ if(assignError)throw assignError;
+ const ids=(assigned||[]).map(x=>x.caja_id);
+ if(!ids.length){S.boxes=[];S.box=null;S.shift=null;$("cashSetup").hidden=true;$("openShift").hidden=true;$("workspace").hidden=true;throw Error("No tienes una caja asignada. Solicita al administrador que te asigne una.");}
+ boxQuery=boxQuery.in("id",ids);
+}
+const {data,error}=await boxQuery;if(error)throw error;S.boxes=data||[];
+$("boxPicker").hidden=true;
+$("assignBoxPanel").hidden=true;
+if(!S.boxes.length){$("cashSetup").hidden=false;$("createBox").hidden=![ "administrador","gerente"].includes(S.role);$("openShift").hidden=true;$("workspace").hidden=true;return;}
+$("createBox").hidden=![ "administrador","gerente"].includes(S.role);
+$("cashSetup").hidden=true;
+const {data:open,error:oe}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("estado","abierta").eq("usuario_apertura",S.user.id).order("apertura_at",{ascending:false}).limit(1).maybeSingle();if(oe)throw oe;
+if(open){S.box=S.boxes.find(x=>x.id===open.caja_id)||S.boxes[0];S.shift=open;await showWorkspace();return;}
+if(S.boxes.length>1){$("boxSelect").innerHTML=S.boxes.map(x=>"<option value=\\""+x.id+"\\">"+esc(x.nombre)+" · "+esc(x.codigo)+"</option>").join("");$("boxPicker").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
+S.box=S.boxes[0];$("boxTitle").textContent=S.box.nombre;$("openShift").hidden=false;$("workspace").hidden=true;
+}
+
+if(S.role==="mesero"){S.boxes=[];S.box=null;S.shift=null;await showWorkspace();return;}
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
 $("boxPicker").hidden=true;
 if(!S.boxes.length){$("cashSetup").hidden=false;$("createBox").hidden=!["administrador","gerente"].includes(S.role);$("openShift").hidden=true;$("workspace").hidden=true;return;}
@@ -193,11 +214,38 @@ function drawMessages(result){$("messages").innerHTML=(result.messages||[]).map(
 async function sendMessage(e){e.preventDefault();if(!S.selectedService)return;const body=$("messageText").value.trim();if(!body)return;await bridge("send_message",{service_id:S.selectedService,body});$("messageText").value="";await openChat(S.selectedService);}
 async function refreshOpenChat(){if(!S.selectedService)return;try{const result=await bridge("list_messages",{service_id:S.selectedService});drawMessages(result);}catch{}}
 async function closeCash(){if(!confirm("¿Deseas cerrar el turno de caja?"))return;const value=prompt("Efectivo contado en caja (MXN):","0");if(value===null)return;const counted=Number(value);if(!Number.isFinite(counted)||counted<0)throw Error("Cantidad contada no válida.");const result=await rpc("bd_cerrar_caja",{p_sesion_caja_id:S.shift.id,p_efectivo_contado:counted,p_observaciones:null});notify("Caja cerrada. Efectivo esperado "+mx(result.efectivo_esperado)+"; diferencia "+mx(result.diferencia)+".");S.shift=null;await loadBoxes();}
-async function start(session){S.session=session;S.user=session.user;const {data:profile,error}=await db.from("bd_perfiles").select("activo").eq("id",S.user.id).maybeSingle();if(error)throw error;if(!profile?.activo)throw Error("Tu perfil no está activo.");const {data:assignments,error:roleError}=await db.from("bd_usuario_roles").select("rol_id").eq("usuario_id",S.user.id).eq("activo",true);if(roleError)throw roleError;const ids=(assignments||[]).map(x=>x.rol_id);const {data:roles,error:rolesError}=await db.from("bd_roles").select("codigo").in("id",ids);if(rolesError)throw rolesError;const codes=(roles||[]).map(x=>x.codigo);S.role=codes.includes("administrador")||codes.includes("propietario")?"administrador":codes.includes("gerente")?"gerente":(codes.includes("cajera")||codes.includes("operador"))?"cajera":codes.includes("mesero")?"mesero":"";if(!S.role)throw Error("Tu cuenta no tiene un perfil operativo autorizado.");$("operationsLink").hidden=!["administrador","gerente"].includes(S.role);S.canCharge=S.role==="administrador"||(S.role==="gerente"&&await permission("ventas.crear")&&await permission("caja.operar")&&await permission("caja.leer"))||(S.role==="cajera"&&await permission("ventas.crear")&&await permission("caja.operar")&&await permission("caja.leer"));if(S.role==="mesero"&&!(await permission("cuentas.gestionar")||await permission("mesas.gestionar")))throw Error("Tu cuenta no tiene permiso para gestionar cuentas de mesa.");if(!S.canCharge&&S.role!=="mesero")throw Error("Tu cuenta no tiene permisos de caja.");$("loginPanel").hidden=true;$("app").hidden=false;$("logout").hidden=false;$("sessionLabel").textContent=(S.user.email||"Sesión activa")+" · "+S.role;document.querySelectorAll("[data-view]").forEach(b=>{b.disabled=(S.role==="mesero"&&b.dataset.view!=="tables")||(!S.canCharge&&["sale","history"].includes(b.dataset.view));});if(S.canCharge){await loadBoxes();if(S.shift)await loadDelivery();}else{await showWorkspace();}S.timer=setInterval(()=>{if(S.session){void loadDelivery();if(S.selectedService)void refreshOpenChat();}},12000);}
+async function start(session){S.session=session;S.user=session.user;const {data:profile,error}=await db.from("bd_perfiles").select("activo").eq("id",S.user.id).maybeSingle();if(error)throw error;if(!profile?.activo)throw Error("Tu perfil no está activo.");const {data:assignments,error:roleError}=await db.from("bd_usuario_roles").select("rol_id").eq("usuario_id",S.user.id).eq("activo",true);if(roleError)throw roleError;const ids=(assignments||[]).map(x=>x.rol_id);const {data:roles,error:rolesError}=await db.from("bd_roles").select("codigo").in("id",ids);if(rolesError)throw rolesError;const codes=(roles||[]).map(x=>x.codigo);S.role=codes.includes("administrador")||codes.includes("propietario")?"administrador":codes.includes("gerente")?"gerente":(codes.includes("cajera")||codes.includes("operador"))?"cajera":codes.includes("mesero")?"mesero":"";if(!S.role)throw Error("Tu cuenta no tiene un perfil operativo autorizado.");$("operationsLink").hidden=!["administrador","gerente"].includes(S.role);S.canCharge=S.role==="administrador"||(S.role==="gerente"&&await permission("ventas.crear")&&await permission("caja.operar")&&await permission("caja.leer"))||(S.role==="cajera"&&await permission("ventas.crear")&&await permission("caja.operar")&&await permission("caja.leer"));if(S.role==="mesero"&&!(await permission("cuentas.gestionar")||await permission("mesas.gestionar")))throw Error("Tu cuenta no tiene permiso para gestionar cuentas de mesa.");if(!S.canCharge&&S.role!=="mesero")throw Error("Tu cuenta no tiene permisos de caja.");$("loginPanel").hidden=true;$("app").hidden=false;$("logout").hidden=false;$("sessionLabel").textContent=(S.user.email||"Sesión activa")+" · "+S.role;document.querySelectorAll("[data-view]").forEach(b=>{b.disabled=(S.role==="mesero"&&b.dataset.view!=="tables")||(!S.canCharge&&["sale","history"].includes(b.dataset.view));});if(S.canCharge){await loadBoxes();if(["administrador","gerente"].includes(S.role))await loadAssignmentPanel();if(S.shift)await loadDelivery();}else{await showWorkspace();}S.timer=setInterval(()=>{if(S.session){void loadDelivery();if(S.selectedService)void refreshOpenChat();}},12000);}
 async function login(e){e.preventDefault();$("loginMessage").textContent="";const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await start(data.session);}
 async function logout(){clearInterval(S.timer);await db.auth.signOut();location.reload();}
+async function loadAssignmentPanel(){
+ if(!["administrador","gerente"].includes(S.role)){$("assignBoxPanel").hidden=true;return;}
+ $("assignBoxPanel").hidden=false;
+ const [{data:boxes,error:be},{data:users,error:ue}]=await Promise.all([
+  db.from("bd_cajas").select("id,nombre,codigo").eq("activa",true).order("nombre"),
+  db.from("bd_perfiles").select("id,nombre,email,activo").eq("activo",true).order("email")
+ ]);
+ if(be)throw be;if(ue)throw ue;
+ $("assignBoxSelect").innerHTML=(boxes||[]).map(b=>'<option value="'+b.id+'">'+esc(b.nombre)+' · '+esc(b.codigo)+'</option>').join("");
+ $("assignUserSelect").innerHTML=(users||[]).map(u=>'<option value="'+u.id+'">'+esc(u.nombre||u.email)+' · '+esc(u.email)+'</option>').join("");
+ const {data:assignments,error}=await db.from("bd_caja_asignaciones").select("id,caja_id,usuario_id,activa");
+ if(error)throw error;
+ const boxMap=new Map((boxes||[]).map(b=>[b.id,b]));
+ const userMap=new Map((users||[]).map(u=>[u.id,u]));
+ $("assignmentsList").innerHTML=(assignments||[]).map(a=>{const b=boxMap.get(a.caja_id),u=userMap.get(a.usuario_id);return '<article class="record"><div class="record-head"><h3>'+esc(b?.nombre||"Caja")+' · '+esc(u?.nombre||u?.email||"Personal")+'</h3><span class="status">'+(a.activa?"Activa":"Inactiva")+'</span></div><p>'+esc(u?.email||"")+'</p><button class="secondary" data-toggle-assignment="'+a.id+'" data-active="'+a.activa+'">'+(a.activa?"Retirar asignación":"Reactivar asignación")+'</button></article>';}).join("")||'<div class="empty">Todavía no hay asignaciones.</div>';
+ $("assignmentsList").querySelectorAll("[data-toggle-assignment]").forEach(btn=>btn.onclick=async()=>{const {error}=await db.from("bd_caja_asignaciones").update({activa:btn.dataset.active!=="true"}).eq("id",btn.dataset.toggleAssignment);if(error)throw error;await loadAssignmentPanel();});
+}
+async function saveAssignment(e){
+ e.preventDefault();
+ if(!["administrador","gerente"].includes(S.role))throw Error("No autorizado.");
+ const caja_id=$("assignBoxSelect").value,usuario_id=$("assignUserSelect").value;
+ if(!caja_id||!usuario_id)throw Error("Selecciona una caja y una persona.");
+ const {error}=await db.from("bd_caja_asignaciones").upsert({caja_id,usuario_id,activa:true},{onConflict:"caja_id,usuario_id"});
+ if(error)throw error;
+ notify("Caja asignada correctamente.");
+ await loadAssignmentPanel();
+}
 function bind(){
-$("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));
+$("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));\n$("assignmentForm").onsubmit=e=>saveAssignment(e).catch(err=>notify(err.message,true));
 $("refreshCashDashboard").onclick=()=>loadCashDashboard().catch(e=>notify(e.message,true));
 $("showTransfers").onclick=()=>{const panel=$("transferDetails"),open=panel.hidden;panel.hidden=!open;$("showTransfers").setAttribute("aria-expanded",String(open));$("transferChevron").textContent=open?"⌃":"⌄";};
 $("printCashCut").onclick=()=>{loadCashDashboard().then(()=>window.print()).catch(e=>notify(e.message,true));};
