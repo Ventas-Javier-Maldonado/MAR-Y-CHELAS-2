@@ -198,11 +198,7 @@
         const fragmento = document.createDocumentFragment();
 
         productos.forEach(function (producto) {
-          if (id === "extras") {
-            fragmento.appendChild(crearTarjeta(producto));
-          } else {
-            fragmento.appendChild(crearFilaSimple(producto));
-          }
+          fragmento.appendChild(crearTarjeta(producto));
         });
 
         contenedor.replaceChildren(fragmento);
