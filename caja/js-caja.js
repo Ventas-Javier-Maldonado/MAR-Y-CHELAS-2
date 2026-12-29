@@ -137,12 +137,12 @@ async function loadNewAccounts(){
   const phone=match?match[1].replace(/\\D/g,"").slice(-10):"";
   const message="Hola, recibimos tu pedido "+String(x.id).slice(0,8).toUpperCase()+" en Mar y Chelas. Total: "+mx(x.total)+". En breve lo atenderemos.";
   const whatsapp=phone?'<a class="secondary" target="_blank" rel="noopener" href="'+wa(phone,message)+'">Abrir WhatsApp</a>':'<button class="secondary" type="button" disabled>Sin teléfono registrado</button>';
-  return '<article class="record"><div class="record-head"><h3>Pedido '+esc(x.id.slice(0,8).toUpperCase())+' · '+esc(x.tipo)+'</h3><span class="status">Pendiente</span></div><p>'+mx(x.total)+' · '+new Date(x.created_at).toLocaleString("es-MX")+'</p><p>'+esc(note||"Sin notas del cliente")+'</p><div class="record-actions"><button class="primary" data-accept-order="'+x.id+'">Aceptar y pasar a operación</button>'+whatsapp+'</div></article>';
- }).join(""):'<div class="empty">No hay cuentas nuevas pendientes de aceptar.</div>';
+  return '<article class="record"><div class="record-head"><h3>Pedido '+esc(x.id.slice(0,8).toUpperCase())+' · '+esc(x.tipo)+'</h3><span class="status">Pendiente</span></div><p>'+mx(x.total)+' · '+new Date(x.created_at).toLocaleString("es-MX")+'</p><p>'+esc(note||"Sin notas del cliente")+'</p><div class="record-actions"><button class="primary" data-accept-order="'+x.id+'">Aceptar y abrir cuenta</button>'+whatsapp+'</div></article>';
+ }).join(""):'<div class="empty">No hay pedidos pendientes de aceptar.</div>';
  $("ordersList").querySelectorAll("[data-accept-order]").forEach(btn=>btn.onclick=async()=>{
   btn.disabled=true;btn.textContent="Aceptando…";
-  try{await rpc("bd_actualizar_estado_pedido",{p_pedido_id:btn.dataset.acceptOrder,p_estado:"aceptado"});notify("Pedido aceptado y enviado a operación.");await loadNewAccounts();await loadOpenOrderAccounts();}
-  catch(e){btn.disabled=false;btn.textContent="Aceptar y pasar a operación";notify(e.message,true);}
+  try{await rpc("bd_actualizar_estado_pedido",{p_pedido_id:btn.dataset.acceptOrder,p_estado:"aceptado"});notify("Pedido aceptado y convertido en cuenta abierta.");await loadNewAccounts();await loadOpenOrderAccounts();}
+  catch(e){btn.disabled=false;btn.textContent="Aceptar y abrir cuenta";notify(e.message,true);}
  });
 }
 async function loadOrders(){await loadNewAccounts();}
