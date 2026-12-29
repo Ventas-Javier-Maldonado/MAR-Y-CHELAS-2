@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#073d2d">
+<title>Mar y Chelas · Meseros</title>
+<link rel="stylesheet" href="./meseros.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark">MC</span><span>MAR Y CHELAS<small>MÓDULO DE MESEROS</small></span></a>
+  <div class="top-actions"><span id="sessionLabel">Sin sesión</span><button id="logout" class="button secondary" hidden>Cerrar sesión</button></div>
+</header>
+<main>
+<section id="loginPanel" class="panel login">
+  <p class="eyebrow">ACCESO DE PERSONAL</p>
+  <h1>Meseros</h1>
+  <p>Ingresa con tu cuenta autorizada del restaurante.</p>
+  <form id="loginForm">
+    <label>Correo<input id="email" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="button primary wide" type="submit">Iniciar sesión</button>
+  </form>
+  <p id="loginMessage" class="message" role="alert"></p>
+</section>
+
+<section id="workspace" hidden>
+  <div id="notice" class="notice" role="status"></div>
+  <div class="heading">
+    <div><p class="eyebrow">OPERACIÓN DE SALÓN</p><h1>Comandas y pedidos</h1><p>Captura el consumo y envíalo a Caja para su cobro.</p></div>
+    <button id="refresh" class="button secondary" type="button">Actualizar</button>
+  </div>
+  <div class="layout">
+    <section class="panel order-panel">
+      <div class="section-head"><div><p class="eyebrow">NUEVA COMANDA</p><h2>Datos del pedido</h2></div></div>
+      <label>Tipo de servicio
+        <select id="orderType">
+          <option value="mesa">Mesa</option>
+          <option value="barra">Barra</option>
+          <option value="recoger">Para llevar</option>
+          <option value="domicilio">Domicilio</option>
+        </select>
+      </label>
+      <label id="tableWrap">Mesa
+        <select id="tableSelect"><option value="">Cargando mesas…</option></select>
+      </label>
+      <div id="customerFields" class="customer-fields" hidden>
+        <label>Nombre del cliente<input id="customerName" maxlength="100" placeholder="Nombre"></label>
+        <label id="phoneWrap">Teléfono<input id="customerPhone" type="tel" maxlength="20" placeholder="10 dígitos"></label>
+        <label id="addressWrap" hidden>Dirección de entrega<textarea id="customerAddress" rows="2" maxlength="240" placeholder="Calle, número, colonia y referencias"></textarea></label>
+      </div>
+      <label>Notas generales<textarea id="orderNotes" rows="2" maxlength="500" placeholder="Indicaciones para cocina o caja"></textarea></label>
+      <div class="section-head catalog-head"><div><p class="eyebrow">MENÚ DISPONIBLE</p><h2>Platillos y bebidas</h2></div><input id="search" type="search" placeholder="Buscar producto" aria-label="Buscar producto"></div>
+      <div id="products" class="products"><p class="muted">Cargando catálogo…</p></div>
+    </section>
+    <aside class="panel cart-panel">
+      <div class="section-head"><div><p class="eyebrow">COMANDA ACTUAL</p><h2>Consumo</h2></div><button id="clearCart" class="button secondary" type="button">Vaciar</button></div>
+      <div id="cartItems" class="cart-items"><p class="empty">Agrega productos para comenzar.</p></div>
+      <div class="total"><span>Total estimado</span><strong id="total">$0.00</strong></div>
+      <button id="sendToCash" class="button primary wide" type="button" disabled>Enviar a Caja</button>
+      <p class="muted">El pedido llegará a Caja en “Cuentas nuevas”. El cobro se realiza desde Caja.</p>
+      <div class="divider"></div>
+      <p class="eyebrow">IDENTIFICACIÓN POR QR</p>
+      <h2>Códigos para el establecimiento</h2>
+      <p class="muted">Imprime un código para cada mesa, barra o pedidos para llevar.</p>
+      <button id="generateQrs" class="button secondary wide" type="button">Generar códigos QR</button>
+      <div id="qrList" class="qr-list"></div>
+    </aside>
+  </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script src="./js-meseros.js"></script>
+</body>
+</html>
