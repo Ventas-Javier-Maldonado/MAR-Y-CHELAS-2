@@ -8,6 +8,7 @@ on:
       - 'admin.html'
       - 'inventario.html'
       - 'caja.html'
+      - 'operaciones-admin.html'
       - 'caja.css'
       - 'promociones-admin.html'
       - 'promociones-publicas.html'
@@ -48,7 +49,7 @@ jobs:
       - name: Preparar archivos web
         run: |
           mkdir -p www assets
-          cp index.html admin.html inventario.html caja.html caja.css promociones-admin.html promociones-publicas.html manifest.webmanifest service-worker.js www/
+          cp index.html admin.html inventario.html caja.html operaciones-admin.html caja.css promociones-admin.html promociones-publicas.html manifest.webmanifest service-worker.js www/
           cp -R data js images music www/
           cp -R icons www/
           cp icons/icon-512.png assets/icon.png
