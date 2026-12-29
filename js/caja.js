@@ -24,7 +24,7 @@ const name=$("boxName").value.trim(),code=$("boxCode").value.trim().toUpperCase(
 const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:null,activa:true}).select("id,codigo,nombre,activa,sucursal_id").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
 }
 async function openCash(){const fund=Number($("openingCash").value||0);if(!Number.isFinite(fund)||fund<0)throw Error("Fondo inicial no válido.");const id=await rpc("bd_abrir_caja",{p_caja_id:S.box.id,p_fondo_inicial:fund});const {data,error}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("id",id).single();if(error)throw error;S.shift=data;showWorkspace();notify("Turno abierto correctamente.");}
-async function showWorkspace(){$("openShift").hidden=true;$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=S.role==="mesero";$("shiftStrip").hidden=!S.canCharge;$("shiftName").textContent=S.box?.nombre||"Área de mesas";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadCatalog();if(S.canCharge)await loadWarehouse();if(S.role==="mesero")view("tables");}
+async function showWorkspace(){$("openShift").hidden=true;$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=S.role==="mesero";const strip=document.querySelector(".shift-strip");if(strip)strip.hidden=!S.canCharge;$("shiftName").textContent=S.box?.nombre||"Área de mesas";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadCatalog();if(S.canCharge)await loadWarehouse();if(S.role==="mesero")view("tables");}
 async function loadWarehouse(){
 S.warehouse=null;S.recipeIds=[];
 if(S.box?.sucursal_id){
