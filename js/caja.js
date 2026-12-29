@@ -70,7 +70,7 @@ if(isDelivery){
 try{
 await rpc("bd_crear_entrega",{p_pedido_id:pedidoId,p_direccion:destination,p_costo:0,p_referencias:zone+" "+notes});
 await rpc("bd_actualizar_estado_pedido",{p_pedido_id:pedidoId,p_estado:"aceptado"});
-const res=await bridge("create_service",{destination,customer_name:name,customer_phone:phone,zone,details:"Pedido "+pedidoId+". "+notes,ready_in_minutes:0,offered_amount:Number($("courierAmount").value)||0});
+const res=await bridge("create_service",{destination,customer_name:name,customer_phone:phone,zone,details:("Pedido "+pedidoId+" · "+S.cart.map(x=>x.quantity+"x "+x.name).join(", ")+" · Total "+mx(total)+". "+notes).slice(0,1000),ready_in_minutes:0,offered_amount:Number($("courierAmount").value)||0});
 notify("Cobro registrado. Pedido "+pedidoId+" y servicio "+(res.service?.folio||"") +" publicados en Barrio Food Reparto.");
 }catch(e){notify("Venta registrada ("+ventaId+"). Pedido local "+pedidoId+". Atención: "+e.message+". Revisa el pedido antes de intentar cobrar de nuevo.",true);}
 }else notify("Cobro registrado correctamente. Folio de venta "+ventaId+".");
