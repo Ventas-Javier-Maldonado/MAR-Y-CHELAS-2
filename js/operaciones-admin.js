@@ -83,6 +83,14 @@ async function start(session){
  const codes=["negocio.leer","sucursales.gestionar","caja.leer","caja.operar","inventario.leer","mesas.gestionar","pedidos.gestionar","clientes.leer","clientes.gestionar","qr.gestionar","reportes.leer"];
  await Promise.all(codes.map(async code=>{try{state.permissions[code]=await has(code);}catch(_){state.permissions[code]=false;}}));
  $("login").hidden=true;$("app").hidden=false;
+ $("branchForm").hidden=!state.permissions["sucursales.gestionar"];
+ $("boxForm").hidden=!state.permissions["caja.operar"];
+ $("warehouseForm").hidden=!state.permissions["sucursales.gestionar"];
+ $("tableForm").hidden=!state.permissions["mesas.gestionar"];
+ $("clientForm").hidden=!state.permissions["clientes.gestionar"];
+ $("qrForm").hidden=!state.permissions["qr.gestionar"];
+ const access={"branches":state.permissions["negocio.leer"]||state.permissions["sucursales.gestionar"],"cash":state.permissions["caja.leer"]||state.permissions["caja.operar"],"warehouses":state.permissions["inventario.leer"]||state.permissions["sucursales.gestionar"],"tables":state.permissions["mesas.gestionar"]||state.permissions["pedidos.gestionar"],"clients":state.permissions["clientes.leer"]||state.permissions["clientes.gestionar"],"qr":state.permissions["qr.gestionar"],"reports":state.permissions["reportes.leer"]};
+ document.querySelectorAll("[data-tab]").forEach(b=>{b.disabled=!access[b.dataset.tab];if(!access[b.dataset.tab])b.title="Tu rol no tiene acceso a esta sección.";});
  await loadAll();
  routeHash();
 }
