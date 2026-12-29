@@ -420,6 +420,14 @@ async function verificarPermiso() {
 
 async function abrirAdministrador(session) {
   usuarioActual = session.user;
+  const { data: p, error: pe } = await clienteAdmin.from("bd_perfiles").select("activo").eq("id", usuarioActual.id).maybeSingle();
+  if (pe) throw pe;
+  if (!p?.activo) throw new Error("Tu perfil está inactivo.");
+  const { data: ur, error: ue } = await clienteAdmin.from("bd_usuario_roles").select("rol_id").eq("usuario_id", usuarioActual.id).eq("activo", true);
+  if (ue) throw ue;
+  const { data: rr, error: re } = await clienteAdmin.from("bd_roles").select("codigo").in("id", (ur || []).map(x => x.rol_id));
+  if (re) throw re;
+  if ((rr || []).some(x => ["mesero","cajera"].includes(x.codigo))) { location.replace("./caja.html"); return; }
 
   const { data: perfil, error: perfilError } = await clienteAdmin
     .from("bd_perfiles")
@@ -431,7 +439,7 @@ async function abrirAdministrador(session) {
 
   let autorizado = await verificarPermiso();
 
-  if (
+  if (false &&
     autorizado !== true &&
     (usuarioActual.email || "").toLowerCase() === "ventas.rodrigomaldonado@gmail.com"
   ) {
@@ -451,7 +459,7 @@ async function abrirAdministrador(session) {
 
   const { data: puedeInvitar, error: errorInvitar } = await clienteAdmin.rpc("bd_tiene_permiso", { p_permiso:"usuarios.gestionar" });
   if (errorInvitar) throw errorInvitar;
-  $("usuariosPanel").style.display = puedeInvitar === true ? "block" : "none";
+  $("usuariosPanel").style.display = "none"; // Cuentas y roles se crean manualmente desde Supabase.
   $("rolPropietario").hidden = (usuarioActual.email || "").toLowerCase() !== "ventas.rodrigomaldonado@gmail.com";
 
   $("loginPanel").style.display = "none";
