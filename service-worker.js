@@ -4,7 +4,7 @@
 ========================================================= */
 
 const CACHE_PREFIX = "mar-y-chelas-2-";
-const CACHE_NAME = CACHE_PREFIX + "v18";
+const CACHE_NAME = CACHE_PREFIX + "v19";
 
 const ARCHIVOS = [
     "./",
