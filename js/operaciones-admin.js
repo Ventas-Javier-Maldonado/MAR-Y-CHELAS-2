@@ -88,9 +88,9 @@ async function start(session){
  await Promise.all(codes.map(async code=>{try{state.permissions[code]=await has(code);}catch(_){state.permissions[code]=false;}}));
  $("login").hidden=true;$("app").hidden=false;
  $("branchForm").hidden=!state.permissions["sucursales.gestionar"];
- $("boxForm").hidden=!state.permissions["caja.operar"];
- $("warehouseForm").hidden=!state.permissions["sucursales.gestionar"];
- $("tableForm").hidden=!state.permissions["mesas.gestionar"];
+ $("boxForm").hidden=!(state.permissions["caja.operar"]&&state.permissions["negocio.leer"]);
+ $("warehouseForm").hidden=!(state.permissions["sucursales.gestionar"]&&state.permissions["negocio.leer"]);
+ $("tableForm").hidden=!(state.permissions["mesas.gestionar"]&&state.permissions["negocio.leer"]);
  $("clientForm").hidden=!state.permissions["clientes.gestionar"];
  $("qrForm").hidden=!state.permissions["qr.gestionar"];
  const access={"branches":state.permissions["negocio.leer"]||state.permissions["sucursales.gestionar"],"cash":state.permissions["caja.leer"]||state.permissions["caja.operar"],"warehouses":state.permissions["inventario.leer"]||state.permissions["sucursales.gestionar"],"tables":state.permissions["mesas.gestionar"]||state.permissions["pedidos.gestionar"],"clients":state.permissions["clientes.leer"]||state.permissions["clientes.gestionar"],"qr":state.permissions["qr.gestionar"],"reports":state.permissions["reportes.leer"]};
