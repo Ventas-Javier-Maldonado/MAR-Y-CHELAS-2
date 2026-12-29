@@ -18,6 +18,7 @@ on:
       - 'icons/**'
       - 'music/**'
       - 'manifest.webmanifest'
+      - 'service-worker.js'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/android-apk.yml'
