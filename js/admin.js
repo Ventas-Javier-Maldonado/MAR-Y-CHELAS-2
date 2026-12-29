@@ -420,6 +420,21 @@ async function verificarPermiso() {
 
 async function abrirAdministrador(session) {
   usuarioActual = session.user;
+
+  // Alta inicial protegida: solo la cuenta verificada del administrador principal.
+  if ((usuarioActual.email || "").toLowerCase() === "ventas.rodrigomaldonado@gmail.com") {
+    const [{ data: perfilInicial, error: perfilInicialError }, { data: permisoInicial, error: permisoInicialError }] = await Promise.all([
+      clienteAdmin.from("bd_perfiles").select("activo").eq("id", usuarioActual.id).maybeSingle(),
+      clienteAdmin.rpc("bd_tiene_permiso", { p_permiso: "catalogo.gestionar" })
+    ]);
+    if (perfilInicialError) throw perfilInicialError;
+    if (permisoInicialError) throw permisoInicialError;
+
+    if (!perfilInicial?.activo || permisoInicial !== true) {
+      const { error: bootstrapError } = await clienteAdmin.functions.invoke("bd-bootstrap-admin", { body: {} });
+      if (bootstrapError) throw bootstrapError;
+    }
+  }
   const { data: p, error: pe } = await clienteAdmin.from("bd_perfiles").select("activo").eq("id", usuarioActual.id).maybeSingle();
   if (pe) throw pe;
   if (!p?.activo) throw new Error("Tu perfil está inactivo.");
@@ -439,20 +454,6 @@ async function abrirAdministrador(session) {
 
   let autorizado = await verificarPermiso();
 
-  if (false &&
-    autorizado !== true &&
-    (usuarioActual.email || "").toLowerCase() === "ventas.rodrigomaldonado@gmail.com"
-  ) {
-    const { error: bootstrapError } = await clienteAdmin.functions.invoke("bd-bootstrap-admin", {
-      body:{}
-    });
-
-    if (bootstrapError) {
-      console.warn("No se aplicó bootstrap inicial:", bootstrapError);
-    } else {
-      autorizado = await verificarPermiso();
-    }
-  }
   if (!autorizado) {
     throw new Error("Tu cuenta todavía no tiene permiso para administrar el catálogo. El propietario o administrador debe asignarte el acceso.");
   }
