@@ -12,6 +12,7 @@ as $function$
 declare
   v_cuenta public.bd_cuentas%rowtype;
   v_mesa_origen uuid;
+  v_sucursal_destino uuid;
 begin
   if auth.uid() is null then
     raise exception 'Autenticación requerida';
@@ -43,13 +44,17 @@ begin
     raise exception 'La cuenta ya está en esa mesa';
   end if;
 
-  perform 1
+  select sucursal_id into v_sucursal_destino
   from public.bd_mesas
   where id = p_mesa_destino_id and activa = true
   for update;
 
   if not found then
     raise exception 'La mesa de destino no existe o está inactiva';
+  end if;
+
+  if v_sucursal_destino is distinct from v_cuenta.sucursal_id then
+    raise exception 'La cuenta solo puede moverse a otra mesa de la misma sucursal';
   end if;
 
   if exists (
