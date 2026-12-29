@@ -95,12 +95,15 @@ async function loadReport(){
  if(ids.length){const p=await db.from("bd_pagos").select("venta_id,metodo,monto").in("venta_id",ids);if(p.error)throw p.error;payments=p.data||[];}
  const methods={efectivo:0,tarjeta:0,transferencia:0,otro:0};
  payments.forEach(p=>{const key=Object.prototype.hasOwnProperty.call(methods,p.metodo)?p.metodo:"otro";methods[key]+=Number(p.monto||0);});
- let cashQuery=db.from("bd_movimientos_caja").select("tipo,monto,created_at");
- if(from)cashQuery=cashQuery.gte("created_at",new Date(from+"T00:00:00").toISOString());
- if(to)cashQuery=cashQuery.lte("created_at",new Date(to+"T23:59:59.999").toISOString());
- const cashResult=await cashQuery;if(cashResult.error)throw cashResult.error;
- const cashIn=(cashResult.data||[]).filter(x=>x.tipo==="entrada").reduce((s,x)=>s+Number(x.monto||0),0);
- const cashOut=(cashResult.data||[]).filter(x=>x.tipo==="salida").reduce((s,x)=>s+Number(x.monto||0),0);
+ let cashIn=0,cashOut=0;
+ if(await has("caja.leer")){
+  let cashQuery=db.from("bd_movimientos_caja").select("tipo,monto,created_at");
+  if(from)cashQuery=cashQuery.gte("created_at",new Date(from+"T00:00:00").toISOString());
+  if(to)cashQuery=cashQuery.lte("created_at",new Date(to+"T23:59:59.999").toISOString());
+  const cashResult=await cashQuery;if(cashResult.error)throw cashResult.error;
+  cashIn=(cashResult.data||[]).filter(x=>x.tipo==="entrada").reduce((s,x)=>s+Number(x.monto||0),0);
+  cashOut=(cashResult.data||[]).filter(x=>x.tipo==="salida").reduce((s,x)=>s+Number(x.monto||0),0);
+ }
  $("reportMetrics").innerHTML=metric("Ventas registradas",valid.length)+metric("Importe total",money(total))+metric("Canceladas",cancelled)+metric("Efectivo en ventas",money(methods.efectivo))+metric("Tarjeta",money(methods.tarjeta))+metric("Transferencia",money(methods.transferencia))+metric("Entradas de caja",money(cashIn))+metric("Salidas de caja",money(cashOut));
  rows("reportRows",list,x=>'<tr><td>'+esc(x.folio||x.id.slice(0,8))+'</td><td>'+esc(x.fecha_venta?new Date(x.fecha_venta).toLocaleString("es-MX"):"—")+'</td><td>'+esc(x.estado)+'</td><td>'+money(x.subtotal)+'</td><td>'+money(x.descuento)+'</td><td>'+money(x.total)+'</td></tr>',"No hay ventas en el periodo seleccionado.");
 }
