@@ -11,31 +11,26 @@ async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:c
 function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history")loadSales();}
 async function loadBoxes(){
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
-if(!S.boxes.length){await loadBranches();$("cashSetup").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
+if(!S.boxes.length){$("cashSetup").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
 $("cashSetup").hidden=true;
 const {data:open,error:oe}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("estado","abierta").eq("usuario_apertura",S.user.id).order("apertura_at",{ascending:false}).limit(1).maybeSingle();if(oe)throw oe;
 if(open){S.box=S.boxes.find(x=>x.id===open.caja_id)||S.boxes[0];S.shift=open;showWorkspace();return;}
 S.box=S.boxes[0];$("boxTitle").textContent=S.box.nombre;$("openShift").hidden=false;$("workspace").hidden=true;
 }
-async function loadBranches(){
-const {data,error}=await db.from("bd_sucursales").select("id,nombre").eq("activa",true).order("nombre");if(error)throw error;
-S.branches=(data||[]).filter(x=>!/^\[prueba\]/i.test(x.nombre||""));
-$("branchSelect").innerHTML=S.branches.length?S.branches.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join(""):'<option value="">No hay sucursal operativa configurada</option>';
-$("createBox").disabled=!S.branches.length;
-$("branchSetupMessage").textContent=S.branches.length?"Selecciona la sucursal donde operará esta caja.":"No hay una sucursal real activa. La base solo muestra configuración marcada como prueba; no se utilizará para operar.";
-}
+
 async function createBox(){
 if(!await permission("caja.operar"))throw Error("Tu cuenta no puede configurar una caja.");
-const name=$("boxName").value.trim(),code=$("boxCode").value.trim().toUpperCase(),branchId=$("branchSelect").value;if(name.length<2||code.length<2||!branchId)throw Error("Indica nombre, código y sucursal operativa.");
-const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:branchId,activa:true}).select("id,codigo,nombre,activa").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
+const name=$("boxName").value.trim(),code=$("boxCode").value.trim().toUpperCase();if(name.length<2||code.length<2)throw Error("Indica nombre y código de caja.");
+const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:null,activa:true}).select("id,codigo,nombre,activa,sucursal_id").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
 }
 async function openCash(){const fund=Number($("openingCash").value||0);if(!Number.isFinite(fund)||fund<0)throw Error("Fondo inicial no válido.");const id=await rpc("bd_abrir_caja",{p_caja_id:S.box.id,p_fondo_inicial:fund});const {data,error}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("id",id).single();if(error)throw error;S.shift=data;showWorkspace();notify("Turno abierto correctamente.");}
 async function showWorkspace(){$("openShift").hidden=true;$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=false;$("shiftName").textContent=S.box?.nombre||"Caja";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadWarehouse();await loadCatalog();}
 async function loadWarehouse(){
 S.warehouse=null;S.recipeIds=[];
-if(!S.box?.sucursal_id)return;
+if(S.box?.sucursal_id){
 const {data,error}=await db.from("bd_almacenes").select("id,nombre").eq("sucursal_id",S.box.sucursal_id).eq("activo",true);if(error)throw error;
-S.warehouse=(data||[]).find(x=>!/^\[prueba\]/i.test(x.nombre||""))||null;
+S.warehouse=(data||[]).find(x=>!/^\\[prueba\\]/i.test(x.nombre||""))||null;
+}
 const {data:recipes,error:recipeError}=await db.from("bd_recetas").select("articulo_final_id").eq("activa",true);if(recipeError)throw recipeError;
 S.recipeIds=(recipes||[]).map(x=>x.articulo_final_id);
 }
@@ -57,7 +52,6 @@ function deliveryFields(){$("deliveryFields").hidden=$("orderType").value!=="dom
 function wa(phone,text){const digits=String(phone||"").replace(/\D/g,"");return digits?"https://wa.me/52"+digits.slice(-10)+"?text="+encodeURIComponent(text):"";}
 async function charge(){
 if(!S.cart.length||!S.shift)throw Error("Abre la caja y agrega productos.");
-if(!S.box?.sucursal_id)throw Error("La caja no está vinculada a una sucursal operativa. Solicita al administrador que la configure.");
 const subtotal=S.cart.reduce((s,x)=>s+x.price*x.quantity,0),discount=Math.max(0,Number($("discount").value)||0),total=Math.round((subtotal-discount)*100)/100;
 if(discount>subtotal)throw Error("El descuento no puede superar el subtotal.");
 const method=$("paymentMethod").value,received=Number($("cashReceived").value)||0;
@@ -71,7 +65,7 @@ btn.disabled=true;btn.textContent="Registrando…";
 let pedidoId=null,ventaId=null;
 try{
 if(isDelivery)pedidoId=await rpc("bd_crear_pedido",{p_detalles:details,p_tipo:"domicilio",p_cliente_id:null,p_mesa_id:null,p_notas:"Cliente: "+name+". Tel: "+phone+". "+notes});
-ventaId=await rpc("bd_registrar_venta",{p_detalles:details,p_pagos:payments,p_almacen_id:S.warehouse?.id||null,p_cliente_id:null,p_sucursal_id:S.box.sucursal_id,p_sesion_caja_id:S.shift.id,p_descuento:discount,p_impuestos:0,p_notas:isDelivery?"Pedido domicilio "+pedidoId+". Cliente "+name+", teléfono "+phone+".":(type==="recoger"?"Pedido para recoger.":type==="mesa"?"Pedido de mesa.":"Venta de mostrador.")});
+ventaId=await rpc("bd_registrar_venta",{p_detalles:details,p_pagos:payments,p_almacen_id:S.warehouse?.id||null,p_cliente_id:null,p_sucursal_id:S.box.sucursal_id||null,p_sesion_caja_id:S.shift.id,p_descuento:discount,p_impuestos:0,p_notas:isDelivery?"Pedido domicilio "+pedidoId+". Cliente "+name+", teléfono "+phone+".":(type==="recoger"?"Pedido para recoger.":type==="mesa"?"Pedido de mesa.":"Venta de mostrador.")});
 if(isDelivery){
 try{
 await rpc("bd_crear_entrega",{p_pedido_id:pedidoId,p_direccion:destination,p_costo:0,p_referencias:zone+" "+notes});
