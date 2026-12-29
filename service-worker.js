@@ -4,13 +4,16 @@
 ========================================================= */
 
 const CACHE_PREFIX = "mar-y-chelas-2-";
-const CACHE_NAME = CACHE_PREFIX + "v10";
+const CACHE_NAME = CACHE_PREFIX + "v11";
 
 const ARCHIVOS = [
     "./",
     "./index.html",
     "./admin.html",
     "./inventario.html",
+    "./caja.html",
+    "./caja.css",
+    "./js/caja.js",
     "./data/menu.json",
     "./js/app.js",
     "./js/admin.js",
