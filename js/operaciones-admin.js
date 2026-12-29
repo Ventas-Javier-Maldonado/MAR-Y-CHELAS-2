@@ -52,7 +52,22 @@ async function loadQr(){
  rows("qrRows",state.qr,x=>'<tr><td>'+esc(x.codigo)+'</td><td>'+esc(x.nombre)+'</td><td>'+esc(x.tipo)+'</td><td>'+esc(x.descripcion||"—")+'</td><td>'+(x.activo?"Activo":"Inactivo")+'</td><td><button class="'+(x.activo?"danger":"secondary")+'" data-qr="'+esc(x.id)+'" data-active="'+x.activo+'">'+(x.activo?"Desactivar":"Reactivar")+'</button></td></tr>');
  document.querySelectorAll("[data-qr]").forEach(b=>b.onclick=()=>toggle("bd_areas_qr","activo",b.dataset.qr,b.dataset.active!=="true","qr.gestionar",loadQr));
 }
-async function toggle(table,column,id,value,permission,refresh){try{await requirePermission(permission);const {error}=await db.from(table).update({[column]:value}).eq("id",id);if(error)throw error;await refresh();notice("Estado actualizado.");}catch(e){notice(e.message,true);}}
+async function toggle(table,column,id,value,permission,refresh){try{
+ await requirePermission(permission);
+ if(!value&&table==="bd_cajas"){const r=await db.from("bd_caja_sesiones").select("id",{count:"exact",head:true}).eq("caja_id",id).eq("estado","abierta");if(r.error)throw r.error;if(r.count>0)throw new Error("No puedes desactivar una caja con un turno abierto.");}
+ if(!value&&table==="bd_almacenes"){const r=await db.from("bd_existencias").select("articulo_id",{count:"exact",head:true}).eq("almacen_id",id).gt("cantidad",0);if(r.error)throw r.error;if(r.count>0)throw new Error("Mueve o regulariza las existencias antes de desactivar este almacén.");}
+ if(!value&&table==="bd_mesas"){const r=await db.from("bd_cuentas").select("id",{count:"exact",head:true}).eq("mesa_id",id).eq("estado","abierta");if(r.error)throw r.error;if(r.count>0)throw new Error("No puedes desactivar una mesa que tiene una cuenta abierta.");}
+ if(!value&&table==="bd_sucursales"){
+  const checks=await Promise.all([
+   db.from("bd_cajas").select("id",{count:"exact",head:true}).eq("sucursal_id",id).eq("activa",true),
+   db.from("bd_almacenes").select("id",{count:"exact",head:true}).eq("sucursal_id",id).eq("activo",true),
+   db.from("bd_mesas").select("id",{count:"exact",head:true}).eq("sucursal_id",id).eq("activa",true)
+  ]);
+  for(const r of checks)if(r.error)throw r.error;
+  if(checks.some(r=>r.count>0))throw new Error("Primero desactiva las cajas, almacenes y mesas activos de esta sucursal.");
+ }
+ const {error}=await db.from(table).update({[column]:value}).eq("id",id);if(error)throw error;await refresh();notice("Estado actualizado.");
+ }catch(e){notice(e.message,true);}}
 async function loadMetrics(){
  const checks=[["Sucursales",()=>db.from("bd_sucursales").select("id",{count:"exact",head:true})],["Cajas",()=>db.from("bd_cajas").select("id",{count:"exact",head:true}).eq("activa",true)],["Almacenes",()=>db.from("bd_almacenes").select("id",{count:"exact",head:true}).eq("activo",true)],["Mesas",()=>db.from("bd_mesas").select("id",{count:"exact",head:true}).eq("activa",true)]];
  const values=await Promise.all(checks.map(async([name,fn])=>{try{const r=await fn();if(r.error)throw r.error;return metric(name,r.count??0);}catch(_){return metric(name,"—");}}));
