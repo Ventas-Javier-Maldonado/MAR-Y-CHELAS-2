@@ -10,6 +10,7 @@ const rpc=async(n,a={})=>{const {data,error}=await db.rpc(n,a);if(error)throw er
 async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:code})===true;}
 function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","tables","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="tables")loadTables();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history"){loadSales();loadShiftHistory().catch(e=>notify(e.message,true));loadCashMovements().catch(e=>notify(e.message,true));}}
 async function loadBoxes(){
+if(S.role==="mesero"){S.boxes=[];S.box=null;S.shift=null;await showWorkspace();return;}
 const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
 $("boxPicker").hidden=true;
 if(!S.boxes.length){$("cashSetup").hidden=false;$("createBox").hidden=!["administrador","gerente"].includes(S.role);$("openShift").hidden=true;$("workspace").hidden=true;return;}
