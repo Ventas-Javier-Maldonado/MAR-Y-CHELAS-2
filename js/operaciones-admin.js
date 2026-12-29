@@ -88,13 +88,14 @@ async function loadReport(){
  if(from)query=query.gte("fecha_venta",new Date(from+"T00:00:00").toISOString());
  if(to)query=query.lte("fecha_venta",new Date(to+"T23:59:59.999").toISOString());
  const {data,error}=await query;if(error)throw error;const list=data||[];
- const valid=list.filter(x=>x.estado!=="cancelada");
+ const valid=list.filter(x=>x.estado==="registrada");
+ const cancelled=list.filter(x=>x.estado==="cancelada").length;
  const total=valid.reduce((s,x)=>s+Number(x.total||0),0);
  const ids=valid.map(x=>x.id);let payments=[];
  if(ids.length){const p=await db.from("bd_pagos").select("venta_id,metodo,monto").in("venta_id",ids);if(p.error)throw p.error;payments=p.data||[];}
  const methods={efectivo:0,tarjeta:0,transferencia:0,otro:0};
  payments.forEach(p=>{const key=Object.prototype.hasOwnProperty.call(methods,p.metodo)?p.metodo:"otro";methods[key]+=Number(p.monto||0);});
- $("reportMetrics").innerHTML=metric("Ventas registradas",valid.length)+metric("Importe total",money(total))+metric("Canceladas",list.length-valid.length)+metric("Efectivo",money(methods.efectivo))+metric("Tarjeta",money(methods.tarjeta))+metric("Transferencia",money(methods.transferencia));
+ $("reportMetrics").innerHTML=metric("Ventas registradas",valid.length)+metric("Importe total",money(total))+metric("Canceladas",cancelled)+metric("Efectivo",money(methods.efectivo))+metric("Tarjeta",money(methods.tarjeta))+metric("Transferencia",money(methods.transferencia));
  rows("reportRows",list,x=>'<tr><td>'+esc(x.folio||x.id.slice(0,8))+'</td><td>'+esc(x.fecha_venta?new Date(x.fecha_venta).toLocaleString("es-MX"):"—")+'</td><td>'+esc(x.estado)+'</td><td>'+money(x.subtotal)+'</td><td>'+money(x.descuento)+'</td><td>'+money(x.total)+'</td></tr>',"No hay ventas en el periodo seleccionado.");
 }
 async function loadAll(){
