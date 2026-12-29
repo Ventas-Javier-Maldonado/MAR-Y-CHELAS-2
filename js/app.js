@@ -214,11 +214,6 @@
         fragmento.appendChild(crearTarjeta(producto));
       });
 
-      if (id === "calientes") {
-        const especial = contenedor.querySelector(".producto:has(.btn-ver-camarones)");
-        if (especial) fragmento.appendChild(especial);
-      }
-
       contenedor.replaceChildren(fragmento);
     });
   }
