@@ -9,3 +9,48 @@ label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#34443a;margin-b
 .cart{position:sticky;top:84px;padding:17px}.cart-items{display:grid;gap:9px;max-height:290px;overflow:auto;margin:12px 0}.empty{border:1px dashed #cbd8cf;border-radius:11px;padding:24px 12px;text-align:center;color:var(--muted);font-size:12px}.cart-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid #edf1ed;padding-bottom:9px}.cart-line strong{display:block;font-size:12px}.cart-line small{color:var(--muted);font-size:10px}.qty{display:flex;align-items:center;gap:6px}.qty button{width:25px;height:25px;border:1px solid var(--line);border-radius:7px;background:#f7faf7;font-weight:900}.qty b{min-width:16px;text-align:center;font-size:12px}.delivery-fields{background:#f5f8f5;border-radius:11px;padding:11px 10px 1px;margin-bottom:10px}.delivery-fields label{margin-bottom:10px}.totals{border-top:1px solid var(--line);padding-top:10px;margin:10px 0;display:grid;gap:8px}.totals>div{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}.totals input{width:105px;padding:7px}.totals .grand{color:var(--ink);font-size:14px;font-weight:850}.totals .grand strong{font-size:22px;color:var(--green)}.change{display:flex;justify-content:space-between;padding:9px 0;color:var(--muted);font-size:12px}.change b{color:var(--green);font-size:16px}.cart>.muted{margin:11px 0 0}
 .records{display:grid;gap:10px}.record{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;display:grid;gap:7px}.record-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.record h3{margin:0;font-size:14px}.record p{margin:0;color:var(--muted);font-size:12px;line-height:1.4}.record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.record-actions button{font-size:11px}.status{display:inline-block;padding:5px 8px;border-radius:20px;background:#edf2ee;color:#315c43;font-size:10px;font-weight:800}.chat-panel{margin-top:18px}.messages{display:grid;gap:8px;max-height:340px;overflow:auto;padding:12px;background:#f5f8f5;border-radius:11px}.message-bubble{max-width:85%;background:#fff;border:1px solid var(--line);border-radius:12px 12px 12px 3px;padding:9px 11px;font-size:12px;line-height:1.45;justify-self:start}.message-bubble.mine{background:#e3f0e7;border-color:#c5dfcb;justify-self:end;border-radius:12px 12px 3px 12px}.message-bubble small{display:block;font-size:9px;color:var(--muted);margin-top:4px}.message-form{display:flex;gap:8px;margin-top:10px}.message-form input{flex:1}.communication{position:fixed;right:18px;bottom:18px;z-index:30;display:flex;align-items:center;gap:9px;border:0;border-radius:30px;background:var(--green);color:#fff;padding:13px 17px;box-shadow:0 9px 26px #062e1e55;font-weight:850}.communication b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--gold);color:#173e2b;font-size:11px}
 @media(max-width:900px){.sale-layout{grid-template-columns:1fr}.cart{position:static}.cart-items{max-height:220px}.shift-strip{flex-wrap:wrap}.shift-strip button{margin-left:0}}@media(max-width:540px){main{padding:14px 10px 95px}.topbar{height:60px;padding:0 12px}.top-actions{font-size:10px}.brand{font-size:12px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{border-color:var(--line);font-size:12px}.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product{padding:10px;min-height:125px}.product h3{font-size:12px}.product-foot b{font-size:12px}.product-foot button{padding:7px 9px}.panel{padding:14px}.login-card{margin:6vh 8px;padding:22px}.section-head{align-items:flex-start}.search{max-width:52%}.shift-strip{gap:12px}.shift-strip button{width:100%}.communication{right:12px;bottom:12px;padding:11px 14px}}\n.tabs button:disabled{opacity:.55;cursor:not-allowed;border-color:var(--line)}\n.table-card{min-width:0}\n
+/* Panel operativo de caja · identidad Mar y Chelas 2 */
+body{background:linear-gradient(135deg,#06452f 0%,#123f30 55%,#082d22 100%);color:#101714;font-family:Arial,Helvetica,sans-serif}
+.topbar{background:linear-gradient(135deg,#06452f,#123f30);border-bottom:2px solid #d8c52b}
+.brand-mark{background:#d8c52b;color:#06452f}
+main{max-width:1500px}
+.tabs{border:0;gap:9px}
+.tabs button{background:#fff7e6;border:1px solid rgba(241,229,202,.45);color:#06452f}
+.tabs button.active{background:#d8c52b;color:#06452f;box-shadow:0 5px 16px rgba(0,0,0,.18)}
+.shift-strip{background:#fff7e6;border:1px solid #d8c52b;border-radius:16px;padding:15px 18px}
+.shift-live{margin-left:auto;color:#0b6847;font-size:12px;font-weight:800}
+.cash-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 18px;color:#fff}
+.cash-heading h2{font-family:Georgia,serif;font-size:29px}
+.cash-heading .eyebrow{color:#d8c52b}
+.cash-subtitle{margin:7px 0 0;color:#e1eee6;font-size:13px}
+.cash-status{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:30px;background:#dff2e4;color:#075b38;font-size:12px;font-weight:850;white-space:nowrap}
+.cash-status i{width:9px;height:9px;border-radius:50%;background:#16a34a}
+.cash-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.cash-metric{display:flex;flex-direction:column;gap:7px;min-height:112px;padding:17px;border-radius:17px;background:#fff7e6;border:1px solid rgba(216,197,43,.35);box-shadow:0 12px 28px rgba(0,0,0,.16)}
+.cash-metric small{color:#647067;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+.cash-metric strong{color:#06452f;font-size:27px;letter-spacing:-.04em}
+.cash-metric span{color:#647067;font-size:11px}
+.cash-metric.cash-total{background:linear-gradient(135deg,#d8c52b,#f1e5ca)}
+.cash-metric.cash-total strong{font-size:32px}
+.cash-metric.cash-expected{background:#e1f0e5;border-color:#9dc9aa}
+.cash-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:14px;align-items:start}
+.cash-section{background:#fff7e6;border:1px solid rgba(216,197,43,.35);border-radius:18px;padding:20px}
+.cash-section .eyebrow{color:#0b6847}
+.cash-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:15px 0}
+.cash-counts div{padding:14px;border-radius:13px;background:#fff;border:1px solid rgba(6,69,47,.12);display:grid;gap:8px}
+.cash-counts span{font-size:11px;color:#647067}
+.cash-counts b{font-size:25px;color:#06452f}
+.cash-detail-button{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;padding:14px;border:1px solid rgba(6,69,47,.18);border-radius:13px;background:#fff;color:#06452f}
+.cash-detail-button span:first-child{display:grid;gap:4px}
+.cash-detail-button small{color:#647067;font-size:11px}
+.transfer-details{padding-top:12px}
+.transfer-details .record{background:#fff;border-color:#dce6dd}
+.cash-actions h2{margin-bottom:9px}
+.cash-actions>p:not(.eyebrow){color:#647067;font-size:12px;line-height:1.5;margin:8px 0 15px}
+.cash-close-button{border:0;border-radius:11px;padding:12px 15px;background:#a92820;color:#fff;font-weight:850;margin-top:10px}
+.cash-close-button:hover{background:#851e18}
+#view-cash .record{box-shadow:none}
+#view-cash .empty{background:#fff}
+@media(max-width:850px){.cash-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cash-columns{grid-template-columns:1fr}}
+@media(max-width:540px){.cash-heading{align-items:flex-start;flex-direction:column}.cash-heading h2{font-size:25px}.cash-metrics{gap:8px}.cash-metric{padding:13px;min-height:102px}.cash-metric strong{font-size:22px}.cash-metric.cash-total strong{font-size:26px}.cash-counts{grid-template-columns:1fr}.cash-counts div{display:flex;justify-content:space-between;align-items:center}.shift-live{margin-left:0;width:100%}}
+@media print{body{background:#fff!important}.topbar,.tabs,.cash-actions,#notice,.communication{display:none!important}main{padding:0!important}.cash-heading{color:#111}.cash-subtitle{color:#333}.cash-metric,.cash-section{box-shadow:none;border:1px solid #bbb;break-inside:avoid}.cash-metrics{grid-template-columns:repeat(3,1fr)}}
