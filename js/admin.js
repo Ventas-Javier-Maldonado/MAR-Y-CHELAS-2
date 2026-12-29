@@ -6,7 +6,29 @@
 
 const SUPABASE_URL = "https://cjsiycrqhzfydrfdznyb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
-const clienteAdmin = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// La autenticación debe procesar enlaces de invitación y recuperación al volver desde el correo.
+const parametrosHashIniciales = new URLSearchParams(location.hash.replace(/^#/, ""));
+const parametrosQueryIniciales = new URLSearchParams(location.search);
+const tipoEnlaceInicial = parametrosHashIniciales.get("type") || parametrosQueryIniciales.get("type") || "";
+const errorAuthInicial = parametrosetrosAuthError();
+
+function parametrosetrosAuthError() {
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(location.search);
+  return {
+    code: hash.get("error") || query.get("error") || "",
+    description: hash.get("error_description") || query.get("error_description") || ""
+  };
+}
+
+const clienteAdmin = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+    flowType: "implicit"
+  }
+});
 
 const nombresSecciones = {
   entradas:"Entradas",
@@ -477,14 +499,27 @@ async function guardarNuevaPassword(event) {
   const boton = $("btnGuardarPassword");
   boton.disabled = true;
   try {
-    const { data, error } = await clienteAdmin.auth.updateUser({ password });
+    const { error } = await clienteAdmin.auth.updateUser({ password });
     if (error) throw error;
-    $("passwordPanel").style.display = "none";
+
+    // La contraseña ya quedó guardada; se limpia el token del navegador después del cambio.
     history.replaceState({}, document.title, location.pathname + location.search);
-    const { data: sesion } = await clienteAdmin.auth.getSession();
-    if (!sesion.session) throw new Error("La sesión expiró. Inicia sesión con tu nueva contraseña.");
-    await abrirAdministrador(sesion.session);
-    mensaje("Contraseña configurada correctamente.");
+    const { data: sesion, error: errorSesion } = await clienteAdmin.auth.getSession();
+    if (errorSesion) throw errorSesion;
+    if (!sesion.session) {
+      $("passwordPanel").style.display = "none";
+      $("loginPanel").style.display = "block";
+      throw new Error("La contraseña se guardó. Ahora inicia sesión con tu correo y la nueva contraseña.");
+    }
+
+    $("passwordPanel").style.display = "none";
+    try {
+      await abrirAdministrador(sesion.session);
+      mensaje("Contraseña configurada correctamente. Tu acceso ya está listo.");
+    } catch (errorAcceso) {
+      console.error(errorAcceso);
+      mensaje("La contraseña se guardó, pero no se pudo abrir el administrador: " + (errorAcceso.message || "verifica tu acceso con el administrador."), "error");
+    }
   } catch (error) {
     console.error(error);
     mensaje(error.message || "No se pudo guardar la contraseña.", "error");
@@ -593,26 +628,84 @@ async function iniciar() {
     });
   });
 
-  const { data, error } = await clienteAdmin.auth.getSession();
-  if (error) console.error(error);
+  // Escuchar primero los eventos de Auth: PASSWORD_RECOVERY y SIGNED_IN pueden
+  // llegar al completar la validación del enlace que abrió el correo.
+  let eventoDeRecuperacion = false;
+  clienteAdmin.auth.onAuthStateChange((evento, session) => {
+    if (evento === "PASSWORD_RECOVERY") eventoDeRecuperacion = true;
+    const esEnlaceDeAcceso = tipoEnlaceInicial === "invite" ||
+      tipoEnlaceInicial === "recovery" ||
+      eventoDeRecuperacion;
 
-  if (data.session) {
-    const tipoEnlace = new URLSearchParams(location.hash.replace(/^#/, "")).get("type");
-    if (tipoEnlace === "invite" || tipoEnlace === "recovery") {
+    if (session && esEnlaceDeAcceso) {
       $("loginPanel").style.display = "none";
+      $("panelAdmin").style.display = "none";
       $("passwordPanel").style.display = "block";
-      return;
+      $("mensajePassword").className = "mensaje";
     }
+  });
 
+  if (errorAuthInicial.code || errorAuthInicial.description) {
+    $("loginPanel").style.display = "block";
+    mensaje(
+      "El enlace no pudo validarse o ya venció. Solicita una nueva invitación o recuperación. " +
+      decodeURIComponent(errorAuthInicial.description.replace(/\\+/g, " ")),
+      "error"
+    );
+    return;
+  }
+
+  let resultadoSesion;
+  try {
+    // getSession espera a que Supabase termine la detección del callback en la URL.
+    resultadoSesion = await clienteAdmin.auth.getSession();
+  } catch (errorSesion) {
+    console.error(errorSesion);
+    mensaje("No se pudo procesar el enlace de acceso. Vuelve a abrirlo desde el correo en el navegador.", "error");
+    return;
+  }
+
+  if (resultadoSesion.error) {
+    console.error(resultadoSesion.error);
+    mensaje("No se pudo validar la sesión del enlace: " + resultadoSesion.error.message, "error");
+    return;
+  }
+
+  const session = resultadoSesion.data.session;
+  const esEnlaceDeAcceso = tipoEnlaceInicial === "invite" ||
+    tipoEnlaceInicial === "recovery" ||
+    eventoDeRecuperacion;
+
+  if (session && esEnlaceDeAcceso) {
+    $("loginPanel").style.display = "none";
+    $("panelAdmin").style.display = "none";
+    $("passwordPanel").style.display = "block";
+    return;
+  }
+
+  if (session) {
     try {
-      await abrirAdministrador(data.session);
+      await abrirAdministrador(session);
     } catch (errorSesion) {
       console.error(errorSesion);
       mensaje(errorSesion.message || "No se pudo validar la sesión.", "error");
       await clienteAdmin.auth.signOut();
       $("loginPanel").style.display = "block";
     }
+    return;
   }
+
+  // Si el navegador abrió la página pero no conservó la sesión, no mostrar un
+  // formulario de contraseña que no podría guardarse. Explicar cómo reintentar.
+  if (esEnlaceDeAcceso) {
+    $("loginPanel").style.display = "none";
+    $("passwordPanel").style.display = "block";
+    $("btnGuardarPassword").disabled = true;
+    mensaje("El enlace llegó al administrador, pero el navegador no conservó la sesión segura. Abre el enlace original en Chrome (no dentro de la vista previa del correo) y vuelve a intentarlo.", "error");
+    return;
+  }
+
+  $("loginPanel").style.display = "block";
 }
 
 document.addEventListener("DOMContentLoaded", iniciar);
