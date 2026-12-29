@@ -8,7 +8,7 @@
     ["administracion","Administración","Control general, configuración y permisos","./operaciones-admin.html"],
     ["caja","Caja","Apertura, movimientos, cortes y cierres","./caja.html"],
     ["catalogo","Catálogo","Platillos, productos, precios y publicación","#selectorSeccion"],
-    ["clientes","Clientes","Directorio e historial de clientes","./operaciones-admin.html#clientes"],
+    ["clientes","Clientes","Directorio e historial de clientes","./operaciones-admin.html#clients"],
     ["compras","Compras","Proveedores, órdenes y recepción","./inventario.html"],
     ["qr","Control QR","Áreas, códigos y accesos por QR","./operaciones-admin.html#qr"],
     ["cuentas","Cuentas","Cuentas abiertas, cargos y pagos","./caja.html"],
