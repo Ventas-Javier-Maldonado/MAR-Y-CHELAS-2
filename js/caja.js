@@ -102,7 +102,8 @@ async function loadOrders(){const {data,error}=await db.from("bd_pedidos").selec
 async function loadSales(){const {data,error}=await db.from("bd_ventas").select("id,folio,estado,total,fecha_venta,notas").order("fecha_venta",{ascending:false}).limit(50);if(error)throw error;$("salesList").innerHTML=(data||[]).length?data.map(x=>'<article class="record"><div class="record-head"><h3>Venta '+esc(x.folio||x.id.slice(0,8).toUpperCase())+'</h3><span class="status">'+esc(x.estado)+'</span></div><p>'+mx(x.total)+' · '+new Date(x.fecha_venta).toLocaleString("es-MX")+'</p><p>'+esc(x.notas||"")+'</p></article>').join(""):'<div class="empty">Todavía no hay ventas registradas.</div>';}
 async function loadCashMovements(){
  const panel=$("cashMovementPanel"),form=$("cashMovementForm");
- form.hidden=!(S.shift&&S.canCharge);
+ if(!await permission("caja.leer")){panel.hidden=true;return;}
+ panel.hidden=false;form.hidden=!(S.shift&&S.canCharge);
  let query=db.from("bd_movimientos_caja").select("id,tipo,concepto,monto,metodo_pago,created_at,sesion_caja_id").order("created_at",{ascending:false}).limit(50);
  if(S.shift)query=query.eq("sesion_caja_id",S.shift.id);
  const {data,error}=await query;if(error)throw error;
