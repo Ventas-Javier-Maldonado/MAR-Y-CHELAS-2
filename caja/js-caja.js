@@ -246,7 +246,8 @@ async function saveAssignment(e){
 }
 function bind(){
 $("selectBox").onclick=()=>chooseBox().catch(e=>notify(e.message,true));
-$("assignmentForm").onsubmit=e=>saveAssignment(e).catch(err=>notify(err.message,true));\n$("showAssignPanel").onclick=()=>{$("assignBoxPanel").hidden=!$("assignBoxPanel").hidden;};
+$("assignmentForm").onsubmit=e=>saveAssignment(e).catch(err=>notify(err.message,true));
+$("showAssignPanel").onclick=()=>{$("assignBoxPanel").hidden=!$("assignBoxPanel").hidden;};
 $("refreshCashDashboard").onclick=()=>loadCashDashboard().catch(e=>notify(e.message,true));
 $("showTransfers").onclick=()=>{const panel=$("transferDetails"),open=panel.hidden;panel.hidden=!open;$("showTransfers").setAttribute("aria-expanded",String(open));$("transferChevron").textContent=open?"⌃":"⌄";};
 $("printCashCut").onclick=()=>{loadCashDashboard().then(()=>window.print()).catch(e=>notify(e.message,true));};
