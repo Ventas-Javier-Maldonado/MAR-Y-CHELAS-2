@@ -192,3 +192,77 @@ main{max-width:1500px}
 .quick-logo{width:30px;height:30px;object-fit:contain;border-radius:8px;display:block}
 
 @media(max-width:540px){.quick-actions{right:8px;bottom:8px;left:auto;gap:5px;padding:5px;border-radius:12px}.quick-action{width:68px;height:44px;gap:3px;padding:3px;font-size:8px}.quick-icon{flex-basis:20px;width:20px;height:20px}.quick-icon svg{width:18px;height:18px}.quick-logo{width:19px;height:19px}main{padding-bottom:72px}}
+
+/* Accesos flotantes circulares · reemplaza estilos heredados */
+.quick-actions{
+ position:fixed;
+ left:50%;
+ right:auto;
+ bottom:20px;
+ transform:translateX(-50%);
+ z-index:1000;
+ display:flex;
+ align-items:flex-end;
+ justify-content:center;
+ gap:22px;
+ padding:0;
+ border:0;
+ background:transparent;
+ box-shadow:none;
+}
+.quick-action{
+ position:relative;
+ width:76px;
+ height:76px;
+ padding:0;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ border:1px solid rgba(255,255,255,.65);
+ border-radius:50%;
+ box-shadow:0 8px 24px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.12);
+ font-size:10px;
+ font-weight:800;
+ line-height:1;
+ text-align:center;
+ transition:transform .18s ease,box-shadow .18s ease;
+}
+.quick-action:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(0,0,0,.28)}
+.quick-icon{position:relative;display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px}
+.quick-icon svg{width:26px;height:26px;display:block}
+.quick-label{display:block;white-space:nowrap;font-size:10px;letter-spacing:.01em}
+.quick-count{
+ position:absolute;
+ top:-8px;
+ right:-12px;
+ display:grid;
+ place-items:center;
+ min-width:21px;
+ height:21px;
+ padding:0 5px;
+ border:2px solid #fff;
+ border-radius:20px;
+ background:#d92d20;
+ color:#fff;
+ font-size:10px;
+ font-weight:900;
+ box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+.quick-accounts{background:#06452f;color:#fff;border-color:#d8c52b}
+.quick-messages{background:#fff;color:#06452f;border-color:#fff}
+.quick-delivery{background:#d8c52b;color:#06452f;border-color:#fff}
+.quick-logo{width:29px;height:29px;object-fit:contain;border-radius:8px;display:block}
+.quick-actions[hidden]{display:none!important}
+@media(max-width:540px){
+ .quick-actions{left:50%;right:auto;bottom:12px;gap:17px;padding:0;transform:translateX(-50%)}
+ .quick-action{width:62px;height:62px;gap:4px}
+ .quick-icon{width:23px;height:23px;flex-basis:23px}
+ .quick-icon svg{width:22px;height:22px}
+ .quick-logo{width:24px;height:24px}
+ .quick-label{font-size:9px}
+ .quick-count{top:-7px;right:-9px;min-width:19px;height:19px;font-size:9px}
+ main{padding-bottom:100px}
+}
+@media print{.quick-actions{display:none!important}}
