@@ -2,7 +2,7 @@
 (() => {
 const URL="https://cjsiycrqhzfydrfdznyb.supabase.co",KEY="sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
 const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
-const S={user:null,session:null,boxes:[],box:null,shift:null,products:[],categories:[],cart:[],category:"all",services:[],proposals:[],selectedService:null,unread:0,timer:null};
+const S={user:null,session:null,boxes:[],branches:[],box:null,shift:null,warehouse:null,recipeIds:[],products:[],categories:[],cart:[],category:"all",services:[],proposals:[],selectedService:null,unread:0,timer:null};
 const mx=n=>new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(Number(n)||0);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 const notify=(t,bad=false)=>{$("notice").textContent=t;$("notice").className="notice show"+(bad?" bad":"");};
@@ -10,22 +10,37 @@ const rpc=async(n,a={})=>{const {data,error}=await db.rpc(n,a);if(error)throw er
 async function permission(code){return await rpc("bd_tiene_permiso",{p_permiso:code})===true;}
 function view(name){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));["sale","orders","delivery","history"].forEach(n=>{$("view-"+n).hidden=n!==name;});if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="history")loadSales();}
 async function loadBoxes(){
-const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
-if(!S.boxes.length){$("cashSetup").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
+const {data,error}=await db.from("bd_cajas").select("id,codigo,nombre,activa,sucursal_id").eq("activa",true).order("nombre");if(error)throw error;S.boxes=data||[];
+if(!S.boxes.length){await loadBranches();$("cashSetup").hidden=false;$("openShift").hidden=true;$("workspace").hidden=true;return;}
 $("cashSetup").hidden=true;
 const {data:open,error:oe}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("estado","abierta").eq("usuario_apertura",S.user.id).order("apertura_at",{ascending:false}).limit(1).maybeSingle();if(oe)throw oe;
 if(open){S.box=S.boxes.find(x=>x.id===open.caja_id)||S.boxes[0];S.shift=open;showWorkspace();return;}
 S.box=S.boxes[0];$("boxTitle").textContent=S.box.nombre;$("openShift").hidden=false;$("workspace").hidden=true;
 }
+async function loadBranches(){
+const {data,error}=await db.from("bd_sucursales").select("id,nombre").eq("activa",true).order("nombre");if(error)throw error;
+S.branches=(data||[]).filter(x=>!/^\\[prueba\\]/i.test(x.nombre||""));
+$("branchSelect").innerHTML=S.branches.length?S.branches.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join(""):'<option value="">No hay sucursal operativa configurada</option>';
+$("createBox").disabled=!S.branches.length;
+$("branchSetupMessage").textContent=S.branches.length?"Selecciona la sucursal donde operará esta caja.":"No hay una sucursal real activa. La base solo muestra configuración marcada como prueba; no se utilizará para operar.";
+}
 async function createBox(){
 if(!await permission("caja.operar"))throw Error("Tu cuenta no puede configurar una caja.");
-const name=$("boxName").value.trim(),code=$("boxCode").value.trim().toUpperCase();if(name.length<2||code.length<2)throw Error("Indica nombre y código de caja.");
-const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,activa:true}).select("id,codigo,nombre,activa").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
+const name=$("boxName").value.trim(),code=$("boxCode").value.trim().toUpperCase(),branchId=$("branchSelect").value;if(name.length<2||code.length<2||!branchId)throw Error("Indica nombre, código y sucursal operativa.");
+const {data,error}=await db.from("bd_cajas").insert({nombre:name,codigo:code,sucursal_id:branchId,activa:true}).select("id,codigo,nombre,activa").single();if(error)throw error;S.box=data;notify("Caja creada. Ahora abre el turno con el fondo inicial.");await loadBoxes();
 }
 async function openCash(){const fund=Number($("openingCash").value||0);if(!Number.isFinite(fund)||fund<0)throw Error("Fondo inicial no válido.");const id=await rpc("bd_abrir_caja",{p_caja_id:S.box.id,p_fondo_inicial:fund});const {data,error}=await db.from("bd_caja_sesiones").select("id,caja_id,fondo_inicial,apertura_at,usuario_apertura,estado").eq("id",id).single();if(error)throw error;S.shift=data;showWorkspace();notify("Turno abierto correctamente.");}
-function showWorkspace(){$("openShift").hidden=true;$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=false;$("shiftName").textContent=S.box?.nombre||"Caja";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);loadCatalog();}
+async function showWorkspace(){$("openShift").hidden=true;$("cashSetup").hidden=true;$("workspace").hidden=false;$("communication").hidden=false;$("shiftName").textContent=S.box?.nombre||"Caja";$("shiftFund").textContent=mx(S.shift?.fondo_inicial);await loadWarehouse();await loadCatalog();}
+async function loadWarehouse(){
+S.warehouse=null;S.recipeIds=[];
+if(!S.box?.sucursal_id)return;
+const {data,error}=await db.from("bd_almacenes").select("id,nombre").eq("sucursal_id",S.box.sucursal_id).eq("activo",true);if(error)throw error;
+S.warehouse=(data||[]).find(x=>!/^\\[prueba\\]/i.test(x.nombre||""))||null;
+const {data:recipes,error:recipeError}=await db.from("bd_recetas").select("articulo_final_id").eq("activa",true);if(recipeError)throw recipeError;
+S.recipeIds=(recipes||[]).map(x=>x.articulo_final_id);
+}
 async function loadCatalog(){
-const [p,c]=await Promise.all([db.from("bd_articulos").select("id,nombre,descripcion,precio,categoria_id,disponible,publicado").eq("disponible",true).eq("publicado",true).gt("precio",0).order("orden").order("nombre"),db.from("bd_categorias").select("id,nombre,orden").eq("activa",true).order("orden").order("nombre")]);
+const [p,c]=await Promise.all([db.from("bd_articulos").select("id,nombre,descripcion,precio,categoria_id,disponible,publicado,controla_inventario").eq("disponible",true).eq("publicado",true).gt("precio",0).order("orden").order("nombre"),db.from("bd_categorias").select("id,nombre,orden").eq("activa",true).order("orden").order("nombre")]);
 if(p.error)throw p.error;if(c.error)throw c.error;S.products=(p.data||[]).filter(x=>!x.nombre.toLowerCase().includes("[prueba]"));S.categories=c.data||[];renderCategories();renderProducts();renderCart();
 }
 function renderCategories(){const all=[{id:"all",nombre:"Todos"},...S.categories];$("categories").innerHTML=all.map(c=>'<button data-category="'+esc(c.id)+'" class="'+(S.category===c.id?"active":"")+'">'+esc(c.nombre)+'</button>').join("");$("categories").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.category=b.dataset.category;renderCategories();renderProducts();});}
