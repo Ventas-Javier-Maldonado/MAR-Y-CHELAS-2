@@ -1,0 +1,100 @@
+/* MAR Y CHELAS 2 — Centro de control de módulos */
+(() => {
+  "use strict";
+  const URL = "https://cjsiycrqhzfydrfdznyb.supabase.co";
+  const KEY = "sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y";
+  const db = window.supabase.createClient(URL, KEY);
+  const modules = [
+    ["administracion","Administración","Control general, configuración y permisos",null],
+    ["caja","Caja","Apertura, movimientos, cortes y cierres","./caja.html"],
+    ["catalogo","Catálogo","Platillos, productos, precios y publicación","#selectorSeccion"],
+    ["clientes","Clientes","Directorio e historial de clientes",null],
+    ["compras","Compras","Proveedores, órdenes y recepción","./inventario.html"],
+    ["qr","Control QR","Áreas, códigos y accesos por QR",null],
+    ["cuentas","Cuentas","Cuentas abiertas, cargos y pagos","./caja.html"],
+    ["domicilios","Domicilios","Pedidos a domicilio y seguimiento","./caja.html"],
+    ["inventario","Inventario","Artículos, existencias, recetas y movimientos","./inventario.html"],
+    ["mesas","Mesas","Plano, disponibilidad y cuentas por mesa","./caja.html"],
+    ["multicaja","Multicaja","Varias cajas, responsables y cortes independientes",null],
+    ["multiinventario","Multiinventario","Varios almacenes, sucursales y traspasos",null],
+    ["pedidos","Pedidos","Comandas, preparación y estados","./caja.html"],
+    ["promociones","Promociones","Promociones y publicación","./promociones-admin.html"],
+    ["reportes","Reportes","Indicadores, ventas, inventario y operación",null],
+    ["sucursales","Sucursales","Unidades, almacenes y configuración",null],
+    ["ventas","Ventas","Historial, cobros, cancelaciones y métodos de pago","./caja.html"]
+  ];
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let mounted = false;
+
+  function mount() {
+    const panel = document.getElementById("panelAdmin");
+    if (!panel || mounted) return;
+    mounted = true;
+    const section = document.createElement("section");
+    section.id = "centroControlModulos";
+    section.innerHTML = `
+      <style>
+        #centroControlModulos{margin:0 0 24px}
+        #centroControlModulos .mc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+        #centroControlModulos h2{color:#06452f;font: bold 25px Georgia,serif;margin:0 0 5px}
+        #centroControlModulos .mc-sub{color:#647067;font-size:13px;line-height:1.5}
+        #centroControlModulos .mc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+        #centroControlModulos .mc-card{background:#fff;border:1px solid rgba(6,69,47,.18);border-radius:14px;padding:15px;display:flex;flex-direction:column;gap:9px;min-height:150px}
+        #centroControlModulos .mc-card h3{font-size:16px;color:#06452f;margin:0}
+        #centroControlModulos .mc-card p{font-size:13px;color:#526158;line-height:1.45;margin:0;flex:1}
+        #centroControlModulos .mc-status{font-size:11px;font-weight:bold;letter-spacing:.03em;color:#53635a}
+        #centroControlModulos .mc-status.ok{color:#14633d}
+        #centroControlModulos .mc-status.wait{color:#8a5a00}
+        #centroControlModulos .mc-action{display:inline-block;align-self:flex-start;text-decoration:none;background:#06452f;color:#fff;padding:9px 12px;border-radius:9px;font-size:12px;font-weight:bold}
+        #centroControlModulos .mc-action.off{background:#e8eee9;color:#526158;cursor:not-allowed}
+        #centroControlModulos .mc-summary{background:#f3faf6;border:1px solid rgba(6,69,47,.15);border-radius:12px;padding:12px 14px;margin-bottom:14px;color:#30443a;font-size:13px}
+      </style>
+      <div class="mc-head"><div><h2>Centro de control</h2><p class="mc-sub">Administración de los 17 módulos del sistema. El acceso y la disponibilidad se consultan desde Supabase.</p></div></div>
+      <div id="mcSummary" class="mc-summary">Consultando módulos y configuración del negocio…</div>
+      <div id="mcGrid" class="mc-grid"></div>`;
+    panel.insertBefore(section, panel.firstChild);
+    load();
+  }
+
+  async function load() {
+    const summary = document.getElementById("mcSummary");
+    const grid = document.getElementById("mcGrid");
+    try {
+      const [modResult, linkResult] = await Promise.all([
+        db.from("bd_modulos").select("codigo,nombre"),
+        db.from("bd_negocio_modulos").select("modulo_id,habilitado")
+      ]);
+      if (modResult.error) throw modResult.error;
+      if (linkResult.error) throw linkResult.error;
+      const byCode = new Map((modResult.data || []).map(m => [m.codigo, m]));
+      const enabledIds = new Set((linkResult.data || []).filter(x => x.habilitado).map(x => x.modulo_id));
+      const enabledCodes = new Set((modResult.data || []).filter(m => enabledIds.has(m.id)).map(m => m.codigo));
+      const enabledCount = (modResult.data || []).filter(m => enabledIds.has(m.id)).length;
+      summary.textContent = enabledCount + " de " + modules.length + " módulos habilitados en la configuración del negocio. Las pantallas sin enlace están identificadas como pendientes; no se presentan como funciones terminadas.";
+      grid.innerHTML = modules.map(([code, title, description, href]) => {
+        const module = byCode.get(code);
+        const isEnabled = module ? enabledIds.has(module.id) : false;
+        const status = !module ? "No encontrado en catálogo de módulos" : (isEnabled ? "Habilitado en el negocio" : "Deshabilitado en configuración");
+        const statusClass = isEnabled ? "ok" : "wait";
+        const action = href
+          ? '<a class="mc-action" href="' + esc(href) + '">' + (code === "catalogo" ? "IR AL CATÁLOGO ↓" : "ABRIR MÓDULO →") + '</a>'
+          : '<span class="mc-action off">Pantalla por desarrollar</span>';
+        return '<article class="mc-card"><div class="mc-status ' + statusClass + '">' + esc(status) + '</div><h3>' + esc(title) + '</h3><p>' + esc(description) + '</p>' + action + '</article>';
+      }).join("");
+    } catch (error) {
+      console.error("Centro de control:", error);
+      summary.textContent = "No se pudo consultar la configuración de módulos: " + (error.message || "error de conexión");
+      grid.innerHTML = "";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const panel = document.getElementById("panelAdmin");
+    if (!panel) return;
+    const observer = new MutationObserver(() => {
+      if (panel.style.display !== "none" && panel.style.display !== "") mount();
+    });
+    observer.observe(panel, {attributes:true,attributeFilter:["style"]});
+    if (panel.style.display !== "none" && panel.style.display !== "") mount();
+  });
+})();
