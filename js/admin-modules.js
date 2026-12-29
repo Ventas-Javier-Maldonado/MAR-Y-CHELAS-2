@@ -24,6 +24,14 @@
     ["ventas","Ventas","Historial, cobros, cancelaciones y métodos de pago","./caja.html"]
   ];
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const permissionByCode = {
+    administracion:"usuarios.leer",caja:"caja.leer",catalogo:"catalogo.leer",clientes:"clientes.leer",
+    compras:"compras.leer",qr:"qr.gestionar",cuentas:"cuentas.gestionar",domicilios:"domicilios.gestionar",
+    inventario:"inventario.leer",mesas:"mesas.gestionar",multicaja:"caja.leer",multiinventario:"inventario.leer",
+    pedidos:"pedidos.gestionar",promociones:"promociones.gestionar",reportes:"reportes.leer",
+    sucursales:"negocio.leer",ventas:"ventas.leer"
+  };
+
   let mounted = false;
 
   function mount() {
@@ -68,17 +76,24 @@
       if (linkResult.error) throw linkResult.error;
       const byCode = new Map((modResult.data || []).map(m => [m.codigo, m]));
       const enabledIds = new Set((linkResult.data || []).filter(x => x.habilitado).map(x => x.modulo_id));
-      const enabledCodes = new Set((modResult.data || []).filter(m => enabledIds.has(m.id)).map(m => m.codigo));
+      const permissions = await Promise.all(modules.map(async item => {
+        const {data,error}=await db.rpc("bd_tiene_permiso",{p_permiso:permissionByCode[item[0]]});
+        if(error)throw error;
+        return [item[0],data===true];
+      }));
+      const allowed = new Map(permissions);
       const enabledCount = (modResult.data || []).filter(m => enabledIds.has(m.id)).length;
-      summary.textContent = enabledCount + " de " + modules.length + " módulos habilitados en la configuración del negocio. Las pantallas sin enlace están identificadas como pendientes; no se presentan como funciones terminadas.";
+      const accessibleCount = modules.filter(m=>allowed.get(m[0])===true).length;
+      summary.textContent = enabledCount + " de " + modules.length + " módulos habilitados en el negocio; tu cuenta tiene acceso a " + accessibleCount + ". Los módulos sin pantalla propia se dirigen a la consola operativa correspondiente.";
       grid.innerHTML = modules.map(([code, title, description, href]) => {
         const module = byCode.get(code);
         const isEnabled = module ? enabledIds.has(module.id) : false;
-        const status = !module ? "No encontrado en catálogo de módulos" : (isEnabled ? "Habilitado en el negocio" : "Deshabilitado en configuración");
-        const statusClass = isEnabled ? "ok" : "wait";
-        const action = href
+        const canAccess = allowed.get(code)===true;
+        const status = !module ? "No encontrado en catálogo" : !isEnabled ? "Deshabilitado en configuración" : !canAccess ? "Sin permiso para este rol" : "Habilitado y accesible";
+        const statusClass = isEnabled && canAccess ? "ok" : "wait";
+        const action = href && isEnabled && canAccess
           ? '<a class="mc-action" href="' + esc(href) + '">' + (code === "catalogo" ? "IR AL CATÁLOGO ↓" : "ABRIR MÓDULO →") + '</a>'
-          : '<span class="mc-action off">Pantalla por desarrollar</span>';
+          : '<span class="mc-action off">' + (!canAccess ? "Acceso restringido" : !isEnabled ? "Módulo deshabilitado" : "Pantalla pendiente") + '</span>';
         return '<article class="mc-card"><div class="mc-status ' + statusClass + '">' + esc(status) + '</div><h3>' + esc(title) + '</h3><p>' + esc(description) + '</p>' + action + '</article>';
       }).join("");
     } catch (error) {
@@ -87,7 +102,6 @@
       grid.innerHTML = "";
     }
   }
-
   document.addEventListener("DOMContentLoaded", () => {
     const panel = document.getElementById("panelAdmin");
     if (!panel) return;
