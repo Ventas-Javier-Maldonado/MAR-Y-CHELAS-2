@@ -141,10 +141,11 @@
     }
   }
 
-  function buildMenuUrl(kind, value) {
+  function buildMenuUrl(kind, value, token) {
     const url = new URL("../index.html", window.location.href);
+    url.searchParams.set("qr", token);
+    url.searchParams.set("tipo", kind);
     if (kind === "mesa") url.searchParams.set("mesa", value);
-    else url.searchParams.set("area", kind);
     return url.toString();
   }
 
@@ -154,12 +155,12 @@
       container.innerHTML = '<p class="message">No se pudo cargar el generador QR. Revisa la conexión.</p>';
       return;
     }
-    const entries = [
-      ...state.tables.map(table => ({ label: table.nombre || table.codigo, detail: "Mesa " + (table.codigo || table.nombre), url: buildMenuUrl("mesa", table.codigo || table.nombre) })),
-      { label: "Barra", detail: "Pedidos desde barra", url: buildMenuUrl("barra") },
-      { label: "Para llevar", detail: "Pedidos para recoger", url: buildMenuUrl("para-llevar") }
-    ];
     container.replaceChildren();
+    const entries = [
+      ...state.tables.map(table => ({ kind:"mesa", mesaId:table.id, label:table.nombre || table.codigo, detail:"Mesa " + (table.codigo || table.nombre), mesa:table.nombre || table.codigo })),
+      { kind:"barra", mesaId:null, label:"Barra", detail:"Pedidos desde barra" },
+      { kind:"recoger", mesaId:null, label:"Para llevar", detail:"Pedidos para recoger" }
+    ];
     for (const entry of entries) {
       const card = document.createElement("article");
       card.className = "qr-card";
@@ -167,15 +168,24 @@
       title.textContent = entry.label;
       const canvas = document.createElement("canvas");
       const caption = document.createElement("small");
-      caption.textContent = entry.detail;
+      caption.textContent = "Generando código seguro…";
       const printButton = document.createElement("button");
       printButton.type = "button";
       printButton.textContent = "Imprimir este QR";
-      printButton.addEventListener("click", () => printQr(entry.label, canvas));
+      printButton.disabled = true;
       card.append(title, canvas, caption, printButton);
       container.appendChild(card);
-      try { await QRCode.toCanvas(canvas, entry.url, { width: 220, margin: 2, errorCorrectionLevel: "M" }); }
-      catch (error) { caption.textContent = "Error al generar QR: " + error.message; }
+      try {
+        const {data:token,error} = await db.rpc("bd_emitir_qr_publico",{p_tipo:entry.kind,p_mesa_id:entry.mesaId});
+        if(error) throw error;
+        const url = buildMenuUrl(entry.kind,entry.mesa,token);
+        await QRCode.toCanvas(canvas,url,{width:220,margin:2,errorCorrectionLevel:"H"});
+        caption.textContent = entry.detail + " · Código activo";
+        printButton.disabled = false;
+        printButton.addEventListener("click",() => printQr(entry.label,canvas));
+      } catch(error) {
+        caption.textContent = "No se pudo generar: " + error.message;
+      }
     }
   }
 
