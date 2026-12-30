@@ -107,7 +107,7 @@ async function loadTables(){
  await refreshQuickOpenAccounts();
  let tableQuery=db.from("bd_mesas").select("id,codigo,nombre,estado,activa,sucursal_id").eq("activa",true).order("codigo");
  if(S.box?.sucursal_id)tableQuery=tableQuery.eq("sucursal_id",S.box.sucursal_id);
- const [{data:t,error:te},{data:a,error:ae}]=await Promise.all([tableQuery,db.from("bd_cuentas").select("id,mesa_id,nombre,estado,total").eq("estado","abierta").is("pedido_id",null)]);
+ const [{data:t,error:te},{data:a,error:ae}]=await Promise.all([tableQuery,db.from("bd_cuentas").select("id,mesa_id,nombre,estado,total,pedido_id").eq("estado","abierta").not("mesa_id","is",null)]);
  if(te)throw te;if(ae)throw ae;
  S.tables=t||[];S.accounts=a||[];
  $("tablesList").innerHTML=S.tables.length?S.tables.map(m=>{const x=S.accounts.find(z=>z.mesa_id===m.id);return '<article class="record"><div class="record-head"><h3>'+esc(m.nombre||m.codigo)+'</h3><span class="status">'+(x?"Ocupada":"Disponible")+'</span></div><p>'+esc(m.codigo)+' · '+(x?"Cuenta "+esc(x.nombre||"abierta")+" · "+mx(x.total):"Sin cuenta abierta")+'</p><button class="primary" data-open-table="'+m.id+'">'+(x?"Ver cuenta":"Abrir cuenta")+'</button></article>';}).join(""):'<div class="empty">No hay mesas activas registradas.</div>';
