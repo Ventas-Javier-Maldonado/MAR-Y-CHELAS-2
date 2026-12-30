@@ -1433,7 +1433,17 @@ async function enviarPedidoMenu(){
   const referencia = document.getElementById("clienteReferencia").value.trim();
   const horaRecoger = document.getElementById("horaRecoger").value;
 
-  if(tipoPedido === "domicilio"){
+  const token = document.documentElement.dataset.qrToken || "";
+  const qrType = document.documentElement.dataset.qrType || "";
+  if(token){
+    const tipoEsperado = qrType === "recoger" ? "recoger" : "restaurante";
+    if(tipoPedido !== tipoEsperado){
+      alert("Este código QR está asignado a " + (qrType === "mesa" ? "una mesa" : qrType === "barra" ? "barra" : "para llevar") + ". No puedes cambiar el tipo de pedido.");
+      return;
+    }
+  }
+
+  if(tipoPedido === "domicilio" && !token){
     if(!nombre || !telefono || !pago || !direccion){
       alert("Para domicilio completa nombre, teléfono, dirección y forma de pago.");
       return;
@@ -1455,7 +1465,6 @@ async function enviarPedidoMenu(){
     return;
   }
 
-  const token = document.documentElement.dataset.qrToken || "";
   if(!token){
     alert("Este pedido debe iniciarse escaneando el QR oficial de la mesa, barra o para llevar.");
     return;
@@ -1624,6 +1633,9 @@ function alternarMusica(){
 
     if(token && /^[0-9a-f]{64}$/.test(token)){
       document.documentElement.dataset.qrToken = token;
+      document.documentElement.dataset.qrType = tipo;
+      const selectorTipos = document.querySelector(".tipo-pedido");
+      if(selectorTipos) selectorTipos.style.display = "none";
       if(tipo === "mesa"){
         document.documentElement.dataset.qrArea = "mesa";
         if(typeof seleccionarTipo === "function") seleccionarTipo("restaurante");
