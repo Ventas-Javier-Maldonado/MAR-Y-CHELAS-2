@@ -56,7 +56,7 @@
 
   function agregarAlPedido(producto) {
     if (typeof window.agregar === "function") {
-      window.agregar(producto.nombre, Number(producto.precio || 0));
+      window.agregar(producto.nombre, Number(producto.precio || 0), "", producto.id);
     }
   }
 
