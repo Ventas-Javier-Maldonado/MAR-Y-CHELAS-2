@@ -1159,7 +1159,7 @@ style="position:fixed;right:18px;bottom:18px;z-index:9999;width:52px;height:52px
       </div>
 
       <button id="btnWhatsAppPedido" class="btn-whatsapp" onclick="enviarPedidoMenu(true)">
-        💬 ENVIAR PEDIDO POR WHATSAPP
+        💬 ENVIAR DOMICILIO POR WHATSAPP
       </button>
 
       <button id="btnOrdenarPedido" class="btn-whatsapp oculto" type="button" onclick="enviarPedidoMenu(false)">
@@ -1412,16 +1412,21 @@ function seleccionarTipo(tipo){
   }
 
   if(botonWhatsApp){
-    botonWhatsApp.classList.toggle("oculto",tipo === "restaurante");
+    botonWhatsApp.classList.toggle("oculto",tipo !== "domicilio");
   }
 }
 
-/* ENVÍO DIRECTO A WHATSAPP — SIN REGISTRO EN SUPABASE */
+/* WHATSAPP EXCLUSIVO PARA DOMICILIO; LOS DEMÁS TIPOS NO SE DESVÍAN A WHATSAPP */
 
 function enviarPedidoMenu(abrirWhatsAppDespues=false){
 
   if(carrito.length === 0){
     alert("Tu pedido está vacío.");
+    return;
+  }
+
+  if(tipoPedido !== "domicilio"){
+    alert("Los pedidos de mesa, barra y para llevar se registrarán directamente en Caja. No se enviarán por WhatsApp. La conexión directa todavía está en configuración.");
     return;
   }
 
