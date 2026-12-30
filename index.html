@@ -1267,7 +1267,8 @@ function agregar(nombre,precio,detalle="",productoId=null){
 
   const existente = carrito.find(item =>
     item.nombre === nombre &&
-    item.detalle === detalle
+    item.detalle === detalle &&
+    item.productoId === productoId
   );
 
   if(existente){
@@ -1277,7 +1278,8 @@ function agregar(nombre,precio,detalle="",productoId=null){
       nombre,
       precio,
       cantidad:1,
-      detalle
+      detalle,
+      productoId
     });
   }
 
@@ -1416,17 +1418,10 @@ function seleccionarTipo(tipo){
   }
 }
 
-/* WHATSAPP EXCLUSIVO PARA DOMICILIO; LOS DEMÁS TIPOS NO SE DESVÍAN A WHATSAPP */
-
-function enviarPedidoMenu(abrirWhatsAppDespues=false){
-
+/* PEDIDOS QR A SUPABASE; WHATSAPP EXCLUSIVO PARA DOMICILIO */
+async function enviarPedidoMenu(){
   if(carrito.length === 0){
     alert("Tu pedido está vacío.");
-    return;
-  }
-
-  if(tipoPedido !== "domicilio"){
-    alert("Los pedidos de mesa, barra y para llevar se registrarán directamente en Caja. No se enviarán por WhatsApp. La conexión directa todavía está en configuración.");
     return;
   }
 
@@ -1434,93 +1429,84 @@ function enviarPedidoMenu(abrirWhatsAppDespues=false){
   const telefono = document.getElementById("clienteTelefono").value.trim();
   const pago = document.getElementById("formaPago").value;
   const observaciones = document.getElementById("observaciones").value.trim();
-
-  if(!nombre || !telefono || !pago){
-    alert("Completa tu nombre, teléfono y forma de pago.");
-    return;
-  }
-
-  if(!tipoPedido){
-    alert("Selecciona cómo quieres recibir tu pedido.");
-    return;
-  }
-
   const direccion = document.getElementById("clienteDireccion").value.trim();
   const referencia = document.getElementById("clienteReferencia").value.trim();
-  const numeroMesa = document.getElementById("numeroMesa").value.trim();
   const horaRecoger = document.getElementById("horaRecoger").value;
 
-  if(tipoPedido === "domicilio" && !direccion){
-    alert("Escribe la dirección de entrega.");
-    return;
-  }
-
-  if(tipoPedido === "restaurante" && !numeroMesa){
-    alert("Escribe el número de mesa.");
-    return;
-  }
-
-  if(tipoPedido === "recoger" && !horaRecoger){
-    alert("Indica la hora aproximada para recoger.");
-    return;
-  }
-
-  const total = carrito.reduce(
-    (sum,item) => sum + item.precio * item.cantidad,
-    0
-  );
-
-  let mensaje = "MAR Y CHELAS P.V.\n";
-  mensaje += "NUEVO PEDIDO\n";
-  mensaje += "------------------------------\n\n";
-  mensaje += "Cliente: " + nombre + "\n";
-  mensaje += "Teléfono: " + telefono + "\n";
-
   if(tipoPedido === "domicilio"){
-    mensaje += "Entrega: DOMICILIO\n";
-    mensaje += "Dirección: " + direccion + "\n";
-    if(referencia){
-      mensaje += "Referencias: " + referencia + "\n";
+    if(!nombre || !telefono || !pago || !direccion){
+      alert("Para domicilio completa nombre, teléfono, dirección y forma de pago.");
+      return;
     }
+    let mensaje = "MAR Y CHELAS P.V.\\nNUEVO PEDIDO A DOMICILIO\\n------------------------------\\n";
+    mensaje += "Cliente: " + nombre + "\\nTeléfono: " + telefono + "\\nDirección: " + direccion + "\\n";
+    if(referencia) mensaje += "Referencias: " + referencia + "\\n";
+    mensaje += "Forma de pago: " + pago + "\\n\\nPRODUCTOS:\\n";
+    carrito.forEach(item => {
+      mensaje += item.cantidad + " x " + item.nombre;
+      if(item.detalle) mensaje += " — " + item.detalle;
+      mensaje += " = $" + (item.precio * item.cantidad).toLocaleString("es-MX") + "\\n";
+    });
+    const total = carrito.reduce((sum,item) => sum + item.precio * item.cantidad,0);
+    mensaje += "\\nTOTAL: $" + total.toLocaleString("es-MX") + "\\n";
+    if(observaciones) mensaje += "Observaciones: " + observaciones + "\\n";
+    mensaje += "\\nPedido enviado desde el menú digital.";
+    window.open("https://wa.me/523221340289?text=" + encodeURIComponent(mensaje),"_blank","noopener");
+    return;
   }
 
-  if(tipoPedido === "restaurante"){
-    mensaje += "Entrega: RESTAURANTE\n";
-    const areaQr = document.documentElement.dataset.qrArea || "";
-    if(areaQr === "barra"){
-      mensaje += "Área: BARRA\n";
-    }else{
-      mensaje += "Mesa: " + numeroMesa + "\n";
-    }
+  const token = document.documentElement.dataset.qrToken || "";
+  if(!token){
+    alert("Este pedido debe iniciarse escaneando el QR oficial de la mesa, barra o para llevar.");
+    return;
+  }
+  if(!["restaurante","recoger"].includes(tipoPedido)){
+    alert("Selecciona un QR válido para realizar tu pedido.");
+    return;
   }
 
-  if(tipoPedido === "recoger"){
-    mensaje += "Entrega: PARA LLEVAR\n";
-    mensaje += "Hora para recoger: " + horaRecoger + "\n";
-  }
-
-  mensaje += "Forma de pago: " + pago + "\n\n";
-  mensaje += "PRODUCTOS:\n";
-
-  carrito.forEach(item => {
-    mensaje += item.cantidad + " x " + item.nombre;
-    if(item.detalle){
-      mensaje += " — " + item.detalle;
-    }
-    mensaje += " = $" + (item.precio * item.cantidad).toLocaleString("es-MX") + "\n";
+  const detalles = carrito.map(item => {
+    if(!item.productoId) throw new Error("El producto " + item.nombre + " no está vinculado al catálogo. Retíralo y selecciona el producto publicado.");
+    return { articulo_id:item.productoId, cantidad:item.cantidad, notas:item.detalle || null };
   });
 
-  mensaje += "\nTOTAL: $" + total.toLocaleString("es-MX") + "\n";
-
-  if(observaciones){
-    mensaje += "\nObservaciones: " + observaciones + "\n";
+  const btn = document.getElementById("btnOrdenarPedido");
+  btn.disabled = true;
+  const textoOriginal = btn.textContent;
+  btn.textContent = "ENVIANDO PEDIDO...";
+  try{
+    if(!window.supabase?.createClient) throw new Error("No se pudo iniciar la conexión segura con el menú.");
+    const db = window.supabase.createClient(
+      "https://cjsiycrqhzfydrfdznyb.supabase.co",
+      "sb_publishable_AO7iewGKxu4jt7AgAx5nOA_kR8afP5Y",
+      {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
+    );
+    const requestKey = "mar-chelas-qr-request:" + token;
+    let requestId = sessionStorage.getItem(requestKey);
+    if(!requestId){
+      requestId = crypto.randomUUID();
+      sessionStorage.setItem(requestKey,requestId);
+    }
+    const {data,error} = await db.rpc("bd_crear_pedido_qr",{
+      p_token:token,
+      p_request_id:requestId,
+      p_detalles:detalles,
+      p_nombre:nombre || null,
+      p_notas:observaciones || null
+    });
+    if(error) throw error;
+    sessionStorage.removeItem(requestKey);
+    carrito = [];
+    actualizarCarrito();
+    cerrarCarrito();
+    alert("¡Pedido recibido! Folio: " + String(data).slice(0,8).toUpperCase() + ". Tu cuenta quedó abierta para cobrar en Caja.");
+  }catch(error){
+    console.error("No se pudo registrar el pedido QR:",error);
+    alert("No se pudo registrar el pedido: " + (error.message || "Error de conexión") + ". Tu carrito se conserva; puedes intentar nuevamente.");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
   }
-
-  mensaje += "\nPedido enviado desde el menú digital.";
-
-  const url = "https://wa.me/523221340289?text=" + encodeURIComponent(mensaje);
-
-  window.open(url,"_blank");
 }
 
 /* NAVEGACIÓN */
@@ -1625,54 +1611,54 @@ function alternarMusica(){
 <script src="js/app.js"></script>
 
 
-<!-- CONTEXTO QR: MESA, BARRA Y PARA LLEVAR -->
+<!-- CONTEXTO QR PÚBLICO: EL TOKEN IDENTIFICA LA MESA O ÁREA -->
 <script>
 (function(){
   function aplicarContextoQR(){
     const params = new URLSearchParams(window.location.search);
+    const token = (params.get("qr") || "").trim();
+    const tipo = (params.get("tipo") || "").trim().toLowerCase();
     const mesa = (params.get("mesa") || "").trim();
-    const area = (params.get("area") || "").trim().toLowerCase();
     const inputMesa = document.getElementById("numeroMesa");
     let texto = "";
 
-    if(mesa){
-      document.documentElement.dataset.qrArea = "mesa";
-      if(typeof seleccionarTipo === "function") seleccionarTipo("restaurante");
-      if(inputMesa){
-        inputMesa.value = mesa;
-        inputMesa.readOnly = true;
+    if(token && /^[0-9a-f]{64}$/.test(token)){
+      document.documentElement.dataset.qrToken = token;
+      if(tipo === "mesa"){
+        document.documentElement.dataset.qrArea = "mesa";
+        if(typeof seleccionarTipo === "function") seleccionarTipo("restaurante");
+        if(inputMesa){ inputMesa.value = mesa || "Mesa"; inputMesa.readOnly = true; }
+        texto = "Estás ordenando desde " + (mesa || "tu mesa");
+      }else if(tipo === "barra"){
+        document.documentElement.dataset.qrArea = "barra";
+        if(typeof seleccionarTipo === "function") seleccionarTipo("restaurante");
+        if(inputMesa){ inputMesa.value = "Barra"; inputMesa.readOnly = true; }
+        texto = "Pedido identificado desde BARRA";
+      }else if(tipo === "recoger"){
+        document.documentElement.dataset.qrArea = "para-llevar";
+        if(typeof seleccionarTipo === "function") seleccionarTipo("recoger");
+        texto = "Pedido identificado como PARA LLEVAR";
+      }else{
+        delete document.documentElement.dataset.qrToken;
+        texto = "QR no reconocido. Solicita un código actualizado.";
       }
-      texto = "Estás consultando el menú desde " + (mesa.toLowerCase().startsWith("mesa") ? mesa : "Mesa " + mesa);
-    }else if(area === "barra"){
-      document.documentElement.dataset.qrArea = "barra";
-      if(typeof seleccionarTipo === "function") seleccionarTipo("restaurante");
-      if(inputMesa){
-        inputMesa.value = "Barra";
-        inputMesa.readOnly = true;
-      }
-      texto = "Pedido identificado desde BARRA";
-    }else if(area === "para-llevar"){
-      document.documentElement.dataset.qrArea = "para-llevar";
-      if(typeof seleccionarTipo === "function") seleccionarTipo("recoger");
-      texto = "Pedido identificado como PARA LLEVAR";
+    }else if(mesa || params.has("area")){
+      texto = "Este QR anterior ya no está habilitado. Solicita el código actualizado al personal.";
+      if(mesa && inputMesa){inputMesa.value=mesa;inputMesa.readOnly=true;}
     }
 
     if(texto){
-      const header = document.querySelector(".menu-header");
-      const aviso = document.createElement("div");
-      aviso.textContent = texto;
+      const header=document.querySelector(".menu-header");
+      const aviso=document.createElement("div");
+      aviso.textContent=texto;
       aviso.setAttribute("role","status");
-      aviso.style.cssText = "padding:9px 14px;background:#d8c52b;color:#10251b;text-align:center;font-weight:800;font-size:13px;";
+      aviso.style.cssText="padding:9px 14px;background:#d8c52b;color:#10251b;text-align:center;font-weight:800;font-size:13px;";
       if(header) header.appendChild(aviso);
-      else document.body.insertBefore(aviso, document.body.firstChild);
+      else document.body.insertBefore(aviso,document.body.firstChild);
     }
   }
-
-  if(document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded",aplicarContextoQR,{once:true});
-  }else{
-    aplicarContextoQR();
-  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",aplicarContextoQR,{once:true});
+  else aplicarContextoQR();
 })();
 </script>
 
