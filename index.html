@@ -1758,7 +1758,14 @@ function alternarMusica(){
     window.irA = function(id){
       const destino = document.getElementById(id);
       if(!destino) return;
-      if(!overlayActual && seccionActual !== id){
+      if(overlayActual){
+        history.replaceState({
+          marYChelasMenu: true,
+          seccionMenu: id
+        }, "", location.href);
+        cerrarReal(overlayActual);
+        overlayActual = null;
+      }else if(seccionActual !== id){
         history.pushState({
           marYChelasMenu: true,
           seccionMenu: id
