@@ -1675,139 +1675,175 @@ function alternarMusica(){
 </script>
 
 
-<!-- NAVEGACIÓN INTERNA: ATRÁS EN CELULAR Y PC -->
+<!-- NAVEGACIÓN INTERNA: HISTORIAL ÚNICO PARA PORTADA, SECCIONES Y MODALES -->
 <script>
 (function(){
   "use strict";
 
-  const overlayPairs = [
-    ["modalCamarones","abrirCamarones","cerrarCamarones"],
-    ["modalCharolas","abrirCharolas","cerrarCharolas"],
-    ["modalCarrito","abrirCarrito","cerrarCarrito"]
+  const overlays = [
+    {id:"modalCamarones", open:"abrirCamarones", close:"cerrarCamarones"},
+    {id:"modalCharolas", open:"abrirCharolas", close:"cerrarCharolas"},
+    {id:"modalCarrito", open:"abrirCarrito", close:"cerrarCarrito"}
   ];
-  const originals = {};
-  let overlayActual = null;
-  let procesandoHistorial = false;
-  let seccionActual = "inicio";
+  const original = {};
+  let currentOverlay = null;
+  let currentSection = "inicio";
+  let internalChange = false;
 
-  history.replaceState(
-    Object.assign({}, history.state || {}, {
-      marYChelasMenu: true,
-      seccionMenu: seccionActual
-    }),
-    "",
-    location.href
-  );
-
-  function visible(id){
-    const el = document.getElementById(id);
-    return !!el && el.classList.contains("activo");
-  }
-
-  function abrirReal(id){
-    const par = overlayPairs.find(item => item[0] === id);
-    if(par && typeof originals[par[1]] === "function") originals[par[1]]();
-    overlayActual = id;
-  }
-
-  function cerrarReal(id){
-    const par = overlayPairs.find(item => item[0] === id);
-    if(par && typeof originals[par[2]] === "function") originals[par[2]]();
-    if(overlayActual === id) overlayActual = null;
-  }
-
-  overlayPairs.forEach(([id, abrir, cerrar]) => {
-    if(typeof window[abrir] === "function"){
-      originals[abrir] = window[abrir];
-      window[abrir] = function(){
-        const yaVisible = visible(id);
-        originals[abrir].apply(this, arguments);
-        if(yaVisible || procesandoHistorial) return;
-        const estado = Object.assign({}, history.state || {}, {
-          marYChelasMenu: true,
-          overlayMenu: id,
-          seccionMenu: seccionActual
-        });
-        if(overlayActual && overlayActual !== id){
-          history.replaceState(estado, "", location.href);
-        }else{
-          history.pushState(estado, "", location.href);
-        }
-        overlayActual = id;
-      };
-    }
-    if(typeof window[cerrar] === "function"){
-      originals[cerrar] = window[cerrar];
-      window[cerrar] = function(){
-        if(procesandoHistorial){
-          originals[cerrar].apply(this, arguments);
-          return;
-        }
-        if(overlayActual === id && history.state && history.state.overlayMenu === id){
-          history.back();
-          return;
-        }
-        originals[cerrar].apply(this, arguments);
-        if(overlayActual === id) overlayActual = null;
-      };
-    }
-  });
-
-  if(typeof window.irA === "function"){
-    const irAOriginal = window.irA;
-    window.irA = function(id){
-      const destino = document.getElementById(id);
-      if(!destino) return;
-      if(overlayActual){
-        history.replaceState({
-          marYChelasMenu: true,
-          seccionMenu: id
-        }, "", location.href);
-        cerrarReal(overlayActual);
-        overlayActual = null;
-      }else if(seccionActual !== id){
-        history.pushState({
-          marYChelasMenu: true,
-          seccionMenu: id
-        }, "", location.href);
-      }
-      seccionActual = id;
-      return irAOriginal.apply(this, arguments);
+  function state(section, overlay){
+    return {
+      marYChelasNavigation: true,
+      section: section || currentSection,
+      overlay: overlay || null
     };
   }
 
-  window.addEventListener("popstate", function(event){
-    const estado = event.state || {};
-    const siguienteOverlay = estado.overlayMenu || null;
-    procesandoHistorial = true;
+  function isVisible(id){
+    const node = document.getElementById(id);
+    return !!node && node.classList.contains("activo");
+  }
 
-    if(overlayActual && overlayActual !== siguienteOverlay){
-      cerrarReal(overlayActual);
+  function setSection(id, scroll){
+    currentSection = id;
+    document.querySelectorAll(".categoria-btn[onclick^=\"irA\"]").forEach(button=>{
+      button.classList.toggle("activo", button.getAttribute("onclick") === "irA('" + id + "')");
+    });
+    if(scroll){
+      const target = document.getElementById(id);
+      if(target) target.scrollIntoView({behavior:"smooth",block:"start"});
     }
-    if(siguienteOverlay && overlayActual !== siguienteOverlay){
-      abrirReal(siguienteOverlay);
-    }
-    overlayActual = siguienteOverlay;
+  }
 
-    if(estado.seccionMenu){
-      seccionActual = estado.seccionMenu;
-      if(!siguienteOverlay){
-        const destino = document.getElementById(seccionActual);
-        if(destino) destino.scrollIntoView({behavior:"smooth",block:"start"});
-      }
-    }else if(!siguienteOverlay){
-      seccionActual = "inicio";
+  function closeOverlayDirect(id){
+    const item = overlays.find(entry=>entry.id===id);
+    if(item && typeof original[item.close]==="function"){
+      original[item.close].apply(window,[]);
+    }
+    if(currentOverlay===id) currentOverlay=null;
+  }
+
+  function openOverlayDirect(id){
+    const item = overlays.find(entry=>entry.id===id);
+    if(item && typeof original[item.open]==="function"){
+      original[item.open].apply(window,[]);
+    }
+    currentOverlay=id;
+  }
+
+  history.replaceState(state("inicio",null),"",location.href);
+
+  overlays.forEach(item=>{
+    if(typeof window[item.open]==="function"){
+      original[item.open]=window[item.open];
+      window[item.open]=function(){
+        const already=isVisible(item.id);
+        original[item.open].apply(this,arguments);
+        if(already || internalChange) return;
+        const next=state(currentSection,item.id);
+        if(currentOverlay && currentOverlay!==item.id){
+          history.replaceState(next,"",location.href);
+        }else{
+          history.pushState(next,"",location.href);
+        }
+        currentOverlay=item.id;
+      };
     }
 
-    procesandoHistorial = false;
+    if(typeof window[item.close]==="function"){
+      original[item.close]=window[item.close];
+      window[item.close]=function(){
+        if(internalChange || currentOverlay!==item.id){
+          return original[item.close].apply(this,arguments);
+        }
+        if(history.state && history.state.marYChelasNavigation && history.state.overlay===item.id){
+          history.back();
+          return;
+        }
+        original[item.close].apply(this,arguments);
+        currentOverlay=null;
+      };
+    }
   });
 
-  window.addEventListener("pageshow", function(){
-    if(!history.state || !history.state.marYChelasMenu){
-      history.replaceState({
-        marYChelasMenu:true,
-        seccionMenu:"inicio"
-      }, "", location.href);
+  const closeAllOriginal=window.cerrarModalesMenu;
+  if(typeof closeAllOriginal==="function"){
+    original.cerrarModalesMenu=closeAllOriginal;
+    window.cerrarModalesMenu=function(){
+      if(internalChange){
+        return closeAllOriginal.apply(this,arguments);
+      }
+      if(currentOverlay && history.state && history.state.overlay===currentOverlay){
+        history.back();
+        return;
+      }
+      closeAllOriginal.apply(this,arguments);
+      currentOverlay=null;
+    };
+  }
+
+  const goOriginal=window.irA;
+  if(typeof goOriginal==="function"){
+    original.irA=goOriginal;
+    window.irA=function(id){
+      if(!document.getElementById(id)) return;
+      const next=state(id,null);
+      if(currentOverlay){
+        history.replaceState(next,"",location.href);
+        internalChange=true;
+        closeOverlayDirect(currentOverlay);
+        internalChange=false;
+      }else if(currentSection!==id){
+        history.pushState(next,"",location.href);
+      }
+      currentOverlay=null;
+      setSection(id,false);
+      internalChange=true;
+      try{
+        return goOriginal.apply(this,arguments);
+      }finally{
+        internalChange=false;
+      }
+    };
+  }
+
+  const menuLink=document.querySelector(".btn-menu[href=\"#menu\"]");
+  if(menuLink){
+    menuLink.addEventListener("click",function(event){
+      event.preventDefault();
+      if(currentSection!=="menu"){
+        history.pushState(state("menu",null),"",location.pathname+location.search);
+      }
+      currentOverlay=null;
+      setSection("menu",true);
+    });
+  }
+
+  window.addEventListener("popstate",function(event){
+    const next=event.state && event.state.marYChelasNavigation
+      ? event.state
+      : {section:"inicio",overlay:null};
+
+    internalChange=true;
+    try{
+      if(currentOverlay && currentOverlay!==next.overlay){
+        closeOverlayDirect(currentOverlay);
+      }
+      if(next.overlay && currentOverlay!==next.overlay){
+        openOverlayDirect(next.overlay);
+      }
+      currentOverlay=next.overlay || null;
+      setSection(next.section || "inicio",!currentOverlay);
+      if(!event.state || !event.state.marYChelasNavigation){
+        history.replaceState(state("inicio",null),"",location.pathname+location.search);
+      }
+    }finally{
+      internalChange=false;
+    }
+  });
+
+  window.addEventListener("pageshow",function(){
+    if(!history.state || !history.state.marYChelasNavigation){
+      history.replaceState(state("inicio",null),"",location.pathname+location.search);
     }
   });
 })();
